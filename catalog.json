@@ -1,0 +1,22 @@
+{
+  "addons": [
+    {
+      "id": "consoleport-edited",
+      "name": "Console Port (edited by BukLasu)",
+      "repo": "buklasu/ConsolePort",
+      "asset_prefix": "ConsolePortEdited",
+      "folders": ["ConsolePortEdited"],
+      "match": "prefix",
+      "description": "Sterowanie padem. Tylko Steam Deck."
+    },
+    {
+      "id": "portalshop-buklasu",
+      "name": "PortalShop BukLasu",
+      "repo": "buklasu/PortalShopV2",
+      "asset_prefix": "PortalShopV2",
+      "folders": ["PortalShopV2"],
+      "match": "exact",
+      "description": "Sklep z portalami dla maga. PC i Steam Deck."
+    }
+  ]
+}

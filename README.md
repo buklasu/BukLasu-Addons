@@ -1,0 +1,31 @@
+# BukLasu Addons
+
+Personal World of Warcraft addon store for the Steam Deck, as a Decky plugin.
+
+## Install on the Steam Deck
+
+Decky → Settings → General → Developer mode on → Developer → Install plugin from URL:
+
+```
+https://github.com/buklasu/BukLasu-Addons/releases/latest/download/BukLasu-Addons.zip
+```
+
+## Addons in the store
+
+Listed in [`catalog.json`](catalog.json). Each addon lives in its own repo and publishes a release
+on every push to its main branch (`v<version>-buklasu<N>`), with release notes and a restart flag.
+
+| Addon | Repo | Where |
+|---|---|---|
+| Console Port (edited by BukLasu) | [buklasu/ConsolePort](https://github.com/buklasu/ConsolePort) | Steam Deck |
+| PortalShop BukLasu | [buklasu/PortalShopV2](https://github.com/buklasu/PortalShopV2) | PC and Steam Deck |
+
+## What the plugin does
+
+- Shows the installed and the latest version of every addon, and whether an update needs `/reload` or a game restart.
+- Install / update, roll back to the previous version, or pick any version from the list.
+- Keeps one previous version as a backup; never touches folders that belong to other addons.
+- Shows a notification at startup when updates are waiting.
+
+To add an addon: give it the same release workflow (`.github/workflows/auto-release.yml` and
+`.github/scripts/release_notes.sh` from one of the addon repos) and add an entry to `catalog.json`.

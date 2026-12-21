@@ -1,0 +1,54 @@
+name: Build store plugin
+
+# Every push to main builds BukLasu-Addons.zip (the Decky plugin with the
+# current catalog) and publishes it as the latest release. Install URL:
+# https://github.com/buklasu/BukLasu-Addons/releases/latest/download/BukLasu-Addons.zip
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: store-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build plugin
+        working-directory: plugin
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Package
+        run: |
+          version=$(node -p "require('./plugin/package.json').version")
+          tag="store-v${version}-${GITHUB_RUN_NUMBER}"
+          out="$RUNNER_TEMP/pkg/BukLasu-Addons"
+          mkdir -p "$out/dist"
+          cp plugin/plugin.json plugin/package.json plugin/main.py plugin/LICENSE catalog.json "$out/"
+          cp plugin/dist/index.js "$out/dist/"
+          (cd "$RUNNER_TEMP/pkg" && zip -r ../BukLasu-Addons.zip BukLasu-Addons)
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          notes=$(git log -1 --pretty='%s')
+          gh release create "$RELEASE_TAG" "$RUNNER_TEMP/BukLasu-Addons.zip" --target "$GITHUB_SHA" \
+            --title "BukLasu Addons $RELEASE_TAG" --notes "$notes" --latest

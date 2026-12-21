@@ -1,0 +1,11 @@
+{
+  "name": "BukLasu Addons",
+  "author": "BukLasu",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["wow", "addons"],
+    "description": "Personal World of Warcraft addon store: installs, updates and rolls back BukLasu's addons from GitHub.",
+    "image": ""
+  }
+}
