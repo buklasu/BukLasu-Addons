@@ -19,6 +19,7 @@ on every push to its main branch (`v<version>-buklasu<N>`), with release notes a
 |---|---|---|
 | Console Port (edited by BukLasu) | [buklasu/ConsolePort](https://github.com/buklasu/ConsolePort) | Steam Deck |
 | PortalShop BukLasu | [buklasu/PortalShopV2](https://github.com/buklasu/PortalShopV2) | PC and Steam Deck |
+| BukLasu Windows | [buklasu/BukLasuWindows](https://github.com/buklasu/BukLasuWindows) | PC and Steam Deck |
 
 ## What the plugin does
 

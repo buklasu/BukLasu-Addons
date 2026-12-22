@@ -17,6 +17,15 @@
       "folders": ["PortalShopV2"],
       "match": "exact",
       "description": "Sklep z portalami dla maga. PC i Steam Deck."
+    },
+    {
+      "id": "buklasu-windows",
+      "name": "BukLasu Windows",
+      "repo": "buklasu/BukLasuWindows",
+      "asset_prefix": "BukLasuWindows",
+      "folders": ["BukLasuWindows"],
+      "match": "exact",
+      "description": "Zmiana rozmiaru okien i czcionek. PC i Steam Deck."
     }
   ]
 }
