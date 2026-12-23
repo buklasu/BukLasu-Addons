@@ -588,6 +588,29 @@ def restore_settings(tag):
 # Status for the panel
 # ---------------------------------------------------------------------------
 
+def _version_tuple(text):
+    m = re.search(r"(\d+)\.(\d+)\.(\d+)", text or "")
+    return tuple(map(int, m.groups())) if m else (0, 0, 0)
+
+
+def store_update():
+    """Version of this plugin, and the newer one when there is one."""
+    try:
+        with open(os.path.join(decky.DECKY_PLUGIN_DIR, "package.json"), encoding="utf-8") as f:
+            current = json.load(f)["version"]
+    except (OSError, ValueError, KeyError):
+        current = None
+    newer = None
+    try:
+        latest = _cached("store-latest", lambda: json.loads(_http_get(
+            "https://api.github.com/repos/" + STORE_REPO + "/releases/latest"))["tag_name"])
+        if current and _version_tuple(latest) > _version_tuple(current):
+            newer = ".".join(map(str, _version_tuple(latest)))
+    except Exception as e:
+        decky.logger.warning("Store version check failed: %s", e)
+    return current, newer
+
+
 def overview(force=False):
     if force:
         _cache.clear()
@@ -595,6 +618,7 @@ def overview(force=False):
     settings = _load_settings()
     result = {"addons_dir": addons_dir, "flavor": _flavor_of(addons_dir), "addons": [], "error": None,
               "has_token": bool(settings.get("private_token")), "private_error": None}
+    result["store_version"], result["store_update"] = store_update()
     try:
         catalog = list(load_public_catalog())
     except Exception as e:

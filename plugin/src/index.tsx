@@ -34,6 +34,8 @@ type Overview = {
   error: string | null;
   has_token: boolean;
   private_error: string | null;
+  store_version: string | null;
+  store_update: string | null;
 };
 
 type Version = {
@@ -58,6 +60,16 @@ const listSettings = callable<[], Saved[]>("list_settings");
 const restoreSettings = callable<[tag: string], Result>("restore_settings");
 
 const TITLE = "BukLasu Addons";
+const STORE_ZIP = "https://github.com/buklasu/BukLasu-Addons/releases/latest/download/BukLasu-Addons.zip";
+
+// Same request as Decky's "Install plugin from URL"; Decky then asks to confirm.
+async function updateStore() {
+  try {
+    await (window as any).DeckyBackend.call("utilities/install_plugin", STORE_ZIP, "BukLasu-Addons");
+  } catch (e) {
+    toaster.toast({ title: TITLE, body: `Nie udało się uruchomić aktualizacji sklepu: ${e}` });
+  }
+}
 
 function afterText(res: Result) {
   return res.restart_required ? "⚠ Wyłącz i włącz grę ponownie." : "Wystarczy /reload w grze.";
@@ -291,6 +303,15 @@ function Content() {
 
   return (
     <>
+      {data?.store_update && (
+        <PanelSection title="Aktualizacja sklepu">
+          <PanelSectionRow>
+            <ButtonItem layout="below" disabled={busy} onClick={updateStore}>
+              Zaktualizuj sklep do {data.store_update}
+            </ButtonItem>
+          </PanelSectionRow>
+        </PanelSection>
+      )}
       {data?.error && (
         <PanelSection>
           <PanelSectionRow>
@@ -357,6 +378,11 @@ function Content() {
             <Field description={`Gra: ${data.flavor}`} />
           </PanelSectionRow>
         )}
+        {data?.store_version && (
+          <PanelSectionRow>
+            <Field description={`Wersja sklepu: ${data.store_version}`} />
+          </PanelSectionRow>
+        )}
       </PanelSection>
     </>
   );
@@ -367,11 +393,12 @@ export default definePlugin(() => {
   setTimeout(async () => {
     try {
       const o = await getOverview(true);
-      const waiting = o.addons.filter((a) => a.update_available);
+      const waiting = o.addons.filter((a) => a.update_available).map((a) => a.name);
+      if (o.store_update) waiting.unshift("sklep");
       if (waiting.length) {
         toaster.toast({
           title: TITLE,
-          body: "Aktualizacje: " + waiting.map((a) => a.name).join(", "),
+          body: "Aktualizacje: " + waiting.join(", "),
         });
       }
     } catch (e) {
