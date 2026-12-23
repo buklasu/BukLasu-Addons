@@ -170,6 +170,26 @@ def set_private_token(token):
     return {"ok": True}
 
 
+def load_token_file():
+    """Read the token from the newest klucz*.txt sent to the Deck; delete the file once the token works."""
+    files = []
+    for d in ("Downloads", "Pobrane", "Desktop", "Pulpit", "Documents", "Dokumenty", ""):
+        for path in glob.glob(os.path.join(decky.DECKY_USER_HOME, d, "[Kk][Ll][Uu][Cc][Zz]*")):
+            if os.path.isfile(path) and os.path.getsize(path) < 10000:
+                files.append(path)
+    if not files:
+        raise RuntimeError("Nie widzę pliku klucz.txt w folderze Downloads na Decku")
+    path = max(files, key=os.path.getmtime)
+    with open(path, "rb") as f:
+        text = f.read().replace(b"\0", b"").decode("utf-8", "ignore")  # Notepad may save UTF-16
+    m = re.search(r"github_pat_[A-Za-z0-9_]+|ghp_[A-Za-z0-9]+", text)
+    if not m:
+        raise RuntimeError("W pliku " + os.path.basename(path) + " nie ma klucza GitHuba")
+    set_private_token(m.group(0))
+    os.remove(path)
+    return {"ok": True}
+
+
 def _addon(addon_id):
     for load in (load_public_catalog, load_private_catalog):
         for a in load():
@@ -690,6 +710,10 @@ class Plugin:
     async def set_token(self, token=""):
         async with self.lock:
             return await self._run(set_private_token, token)
+
+    async def load_token_file(self):
+        async with self.lock:
+            return await self._run(load_token_file)
 
     async def send_settings(self):
         async with self.lock:

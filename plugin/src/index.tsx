@@ -51,6 +51,7 @@ const getVersions = callable<[addonId: string], Version[]>("get_versions");
 const installAddon = callable<[addonId: string, tag: string | null], Result>("install");
 const rollbackAddon = callable<[addonId: string], Result>("rollback");
 const setToken = callable<[token: string], Result>("set_token");
+const loadTokenFile = callable<[], Result>("load_token_file");
 type Saved = { tag: string; size_mb: number };
 const sendSettings = callable<[], Result & { size_mb?: number }>("send_settings");
 const listSettings = callable<[], Saved[]>("list_settings");
@@ -115,16 +116,19 @@ function TokenModal(props: { hasToken: boolean; closeModal?: () => void; onDone:
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const save = async (token: string) => {
+  const save = (token: string) => finish(setToken(token), token ? "Klucz działa i jest zapisany." : "Klucz usunięty.");
+  const fromFile = () => finish(loadTokenFile(), "Klucz działa i jest zapisany. Plik usunięty.");
+
+  const finish = async (call: Promise<Result>, done: string) => {
     setBusy(true);
     setError(null);
-    const res = await setToken(token);
+    const res = await call;
     setBusy(false);
     if (!res.ok) {
       setError(res.error ?? "nieznany błąd");
       return;
     }
-    toaster.toast({ title: TITLE, body: token ? "Klucz działa i jest zapisany." : "Klucz usunięty." });
+    toaster.toast({ title: TITLE, body: done });
     props.closeModal?.();
     props.onDone();
   };
@@ -140,6 +144,9 @@ function TokenModal(props: { hasToken: boolean; closeModal?: () => void; onDone:
         onChange={(e) => setValue(e.target.value)}
       />
       <Focusable style={{ display: "flex", gap: "6px", marginTop: "10px" }}>
+        <DialogButton disabled={busy} onClick={fromFile}>
+          Wczytaj z pliku klucz.txt
+        </DialogButton>
         <DialogButton disabled={busy || !value.trim()} onClick={() => save(value)}>
           {busy ? "Sprawdzam…" : "Zapisz"}
         </DialogButton>

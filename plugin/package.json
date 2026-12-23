@@ -1,6 +1,6 @@
 {
   "name": "buklasu-addons-decky",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "BukLasu Addons: personal WoW addon store for Steam Deck",
   "type": "module",
   "scripts": {
