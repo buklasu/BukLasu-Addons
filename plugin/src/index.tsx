@@ -273,27 +273,40 @@ function RestoreModal(props: { closeModal?: () => void }) {
   );
 }
 
-function AddonSection(props: {
-  addon: Addon;
-  busy: boolean;
-  setBusy: (b: boolean) => void;
-  refresh: () => void;
-  canSend: boolean;
-}) {
-  const a = props.addon;
+// Short names for the narrow panel.
+function shortName(a: Addon) {
+  return a.name.replace("(edited by BukLasu)", "").replace("Console Port", "ConsolePort").replace("PortalShop BukLasu", "PortalShop").trim();
+}
 
-  const doInstall = async () => {
-    props.setBusy(true);
-    report(a.name, await installAddon(a.id, null));
-    props.setBusy(false);
-    props.refresh();
-  };
+function status(a: Addon) {
+  if (a.error) return a.error;
+  if (!a.installed) return "Niezainstalowany";
+  if (a.update_available) return "⬆ Jest nowa wersja";
+  return "✓ Aktualny";
+}
+
+function afterUpdate(a: Addon) {
+  return `${a.latest_tag}. Potem ${a.update_needs_restart ? "wyłącz i włącz grę" : "/reload w grze"}.`;
+}
+
+type PageProps = { addon: Addon; busy: boolean; setBusy: (b: boolean) => void; refresh: () => Promise<void> };
+
+async function runInstall(p: PageProps) {
+  p.setBusy(true);
+  report(p.addon.name, await installAddon(p.addon.id, null));
+  await p.refresh();
+  p.setBusy(false);
+}
+
+// Everything about one addon, on its own page.
+function AddonPage(props: PageProps & { canSend: boolean; onBack: () => void }) {
+  const a = props.addon;
 
   const doRollback = async () => {
     props.setBusy(true);
     report(a.name, await rollbackAddon(a.id));
+    await props.refresh();
     props.setBusy(false);
-    props.refresh();
   };
 
   const doAnalysis = async () => {
@@ -311,65 +324,72 @@ function AddonSection(props: {
     });
   };
 
-  let mainLabel = "Zainstaluj";
-  if (a.installed) mainLabel = a.update_available ? "Zaktualizuj" : "Zainstaluj ponownie";
-
-  const latest = a.latest_tag
-    ? a.latest_tag +
-      (a.update_available
-        ? a.update_needs_restart
-          ? "  •  aktualizacja (⚠ restart gry)"
-          : "  •  aktualizacja (/reload)"
-        : a.installed
-          ? "  •  masz najnowszą"
-          : "")
-    : a.error ?? "…";
-
   return (
-    <PanelSection title={a.name}>
-      <PanelSectionRow>
-        <Field
-          label="Zainstalowana"
-          description={a.installed ? a.installed_tag ?? "tak (nieznana wersja)" : "nie"}
-        />
-      </PanelSectionRow>
-      <PanelSectionRow>
-        <Field label="Najnowsza" description={latest} />
-      </PanelSectionRow>
-      <PanelSectionRow>
-        <ButtonItem layout="below" disabled={props.busy || !a.latest_tag} onClick={doInstall}>
-          {mainLabel}
-        </ButtonItem>
-      </PanelSectionRow>
+    <>
+      <PanelSection>
+        <PanelSectionRow>
+          <ButtonItem layout="below" onClick={props.onBack}>
+            ← Wróć do listy
+          </ButtonItem>
+        </PanelSectionRow>
+      </PanelSection>
+      <PanelSection title={shortName(a)}>
+        <PanelSectionRow>
+          <Field label={status(a)} description={a.installed ? a.installed_tag ?? "nieznana wersja" : a.description} />
+        </PanelSectionRow>
+        {(a.update_available || !a.installed) && (
+          <PanelSectionRow>
+            <ButtonItem
+              layout="below"
+              disabled={props.busy || !a.latest_tag}
+              onClick={() => runInstall(props)}
+              description={a.latest_tag ? (a.installed ? afterUpdate(a) : a.latest_tag) : undefined}
+            >
+              {a.installed ? "Zaktualizuj" : "Zainstaluj"}
+            </ButtonItem>
+          </PanelSectionRow>
+        )}
+      </PanelSection>
       {props.canSend && a.id === "portalshop-buklasu" && (
+        <PanelSection title="Coś nie działa?">
+          <PanelSectionRow>
+            <ButtonItem
+              layout="below"
+              disabled={props.busy}
+              onClick={doAnalysis}
+              description="Najpierw zrób /reload w grze."
+            >
+              Wyślij dane do analizy
+            </ButtonItem>
+          </PanelSectionRow>
+        </PanelSection>
+      )}
+      <PanelSection title="Wersje">
+        {a.backup_tag && (
+          <PanelSectionRow>
+            <ButtonItem layout="below" disabled={props.busy} onClick={doRollback} description={a.backup_tag}>
+              Cofnij do poprzedniej
+            </ButtonItem>
+          </PanelSectionRow>
+        )}
         <PanelSectionRow>
           <ButtonItem
             layout="below"
             disabled={props.busy}
-            onClick={doAnalysis}
-            description="Najpierw zrób /reload w grze."
+            onClick={() => showModal(<VersionsModal addon={a} onDone={props.refresh} />)}
           >
-            Wyślij dane do analizy
+            Wszystkie wersje
           </ButtonItem>
         </PanelSectionRow>
-      )}
-      {a.backup_tag && (
-        <PanelSectionRow>
-          <ButtonItem layout="below" disabled={props.busy} onClick={doRollback}>
-            Cofnij do poprzedniej ({a.backup_tag})
-          </ButtonItem>
-        </PanelSectionRow>
-      )}
-      <PanelSectionRow>
-        <ButtonItem
-          layout="below"
-          disabled={props.busy}
-          onClick={() => showModal(<VersionsModal addon={a} onDone={props.refresh} />)}
-        >
-          Wszystkie wersje
-        </ButtonItem>
-      </PanelSectionRow>
-    </PanelSection>
+        {a.installed && !a.update_available && (
+          <PanelSectionRow>
+            <ButtonItem layout="below" disabled={props.busy || !a.latest_tag} onClick={() => runInstall(props)}>
+              Zainstaluj ponownie
+            </ButtonItem>
+          </PanelSectionRow>
+        )}
+      </PanelSection>
+    </>
   );
 }
 
@@ -378,6 +398,7 @@ function Content() {
   const [busy, setBusy] = useState(false);
   const [sending, setSending] = useState(false);
   const [active, setActive] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
 
   const refresh = async (force = false) => {
     setData(await getOverview(force));
@@ -399,97 +420,118 @@ function Content() {
     });
   };
 
+  const reload = () => refresh(true);
+  const locked = busy || active;
+  const addons = data?.addons_dir ? data.addons : [];
+  const shown = addons.find((a) => a.id === open);
+  const updates = addons.filter((a) => a.update_available);
+
+  if (data && shown) {
+    return (
+      <AddonPage
+        key={shown.id}
+        addon={shown}
+        busy={locked}
+        setBusy={setBusy}
+        refresh={reload}
+        canSend={data.has_token}
+        onBack={() => setOpen(null)}
+      />
+    );
+  }
+
+  const problem = !data
+    ? "Sprawdzam…"
+    : data.error ?? (data.addons_dir ? null : "Nie znalazłem folderu AddOns World of Warcraft.");
+
   return (
     <>
-      {data?.store_update && (
-        <PanelSection title="Aktualizacja sklepu">
+      {problem && (
+        <PanelSection>
           <PanelSectionRow>
-            <ButtonItem layout="below" disabled={busy} onClick={updateStore}>
-              Zaktualizuj sklep do {data.store_update}
+            <Field description={problem} />
+          </PanelSectionRow>
+        </PanelSection>
+      )}
+      {(data?.store_update || updates.length > 0) && (
+        <PanelSection title="Do aktualizacji">
+          {data?.store_update && (
+            <PanelSectionRow>
+              <ButtonItem layout="below" disabled={locked} onClick={updateStore} description={data.store_update}>
+                ⬆ Sklep
+              </ButtonItem>
+            </PanelSectionRow>
+          )}
+          {updates.map((a) => (
+            <PanelSectionRow key={a.id}>
+              <ButtonItem
+                layout="below"
+                disabled={locked}
+                onClick={() => runInstall({ addon: a, busy: locked, setBusy, refresh: reload })}
+                description={afterUpdate(a)}
+              >
+                ⬆ {shortName(a)}
+              </ButtonItem>
+            </PanelSectionRow>
+          ))}
+        </PanelSection>
+      )}
+      {addons.length > 0 && (
+        <PanelSection title="Moje addony">
+          {addons.map((a) => (
+            <PanelSectionRow key={a.id}>
+              <ButtonItem layout="below" onClick={() => setOpen(a.id)} description={status(a)}>
+                {shortName(a)}
+              </ButtonItem>
+            </PanelSectionRow>
+          ))}
+          {data?.private_error && (
+            <PanelSectionRow>
+              <Field description={data.private_error} />
+            </PanelSectionRow>
+          )}
+        </PanelSection>
+      )}
+      {data?.has_token && (
+        <PanelSection title="Kopia ustawień gry">
+          <PanelSectionRow>
+            <ButtonItem layout="below" disabled={locked} onClick={doSend} description="Gra musi być wyłączona.">
+              Wyślij wszystkie ustawienia
+            </ButtonItem>
+          </PanelSectionRow>
+          <SendProgress sending={sending} onActive={setActive} />
+          <PanelSectionRow>
+            <ButtonItem layout="below" disabled={locked} onClick={() => showModal(<RestoreModal />)}>
+              Przywróć ustawienia
             </ButtonItem>
           </PanelSectionRow>
         </PanelSection>
       )}
-      {data?.error && (
-        <PanelSection>
+      {data && (
+        <PanelSection title="Sklep">
           <PanelSectionRow>
-            <Field description={data.error} />
+            <ButtonItem layout="below" disabled={locked} onClick={reload}>
+              Sprawdź aktualizacje
+            </ButtonItem>
           </PanelSectionRow>
-        </PanelSection>
-      )}
-      {data && !data.addons_dir && (
-        <PanelSection>
-          <PanelSectionRow>
-            <Field description="Nie znalazłem folderu AddOns World of Warcraft." />
-          </PanelSectionRow>
-        </PanelSection>
-      )}
-      {!data && (
-        <PanelSection>
-          <PanelSectionRow>
-            <Field description="Sprawdzam…" />
-          </PanelSectionRow>
-        </PanelSection>
-      )}
-      {data?.addons_dir &&
-        data.addons.map((a) => (
-          <AddonSection
-            key={a.id}
-            addon={a}
-            busy={busy || active}
-            setBusy={setBusy}
-            refresh={() => refresh(true)}
-            canSend={data.has_token}
-          />
-        ))}
-      <PanelSection>
-        <PanelSectionRow>
-          <ButtonItem layout="below" disabled={busy} onClick={() => refresh(true)}>
-            Sprawdź aktualizacje
-          </ButtonItem>
-        </PanelSectionRow>
-        {data?.private_error && (
-          <PanelSectionRow>
-            <Field description={data.private_error} />
-          </PanelSectionRow>
-        )}
-        {data && (
           <PanelSectionRow>
             <ButtonItem
               layout="below"
-              disabled={busy}
-              onClick={() => showModal(<TokenModal hasToken={data.has_token} onDone={() => refresh(true)} />)}
+              disabled={locked}
+              onClick={() => showModal(<TokenModal hasToken={data.has_token} onDone={reload} />)}
             >
               {data.has_token ? "Zmień klucz prywatny" : "Dodaj klucz prywatny"}
             </ButtonItem>
           </PanelSectionRow>
-        )}
-        {data?.has_token && (
           <PanelSectionRow>
-            <ButtonItem layout="below" disabled={busy || active} onClick={doSend}>
-              Wyślij wszystkie ustawienia
-            </ButtonItem>
+            <Field
+              description={[data.store_version && `Sklep ${data.store_version}`, data.flavor && `gra ${data.flavor}`]
+                .filter(Boolean)
+                .join("  ·  ")}
+            />
           </PanelSectionRow>
-        )}
-        {data?.has_token && <SendProgress sending={sending} onActive={setActive} />}
-        {data?.has_token && (
-          <PanelSectionRow>
-            <ButtonItem layout="below" disabled={busy} onClick={() => showModal(<RestoreModal />)}>
-              Przywróć ustawienia
-            </ButtonItem>
-          </PanelSectionRow>
-        )}
-        {data?.flavor && (
-          <PanelSectionRow>
-            <Field description={`Gra: ${data.flavor}`} />
-          </PanelSectionRow>
-        )}
-        {data?.store_version && (
-          <PanelSectionRow>
-            <Field description={`Wersja sklepu: ${data.store_version}`} />
-          </PanelSectionRow>
-        )}
-      </PanelSection>
+        </PanelSection>
+      )}
     </>
   );
 }
