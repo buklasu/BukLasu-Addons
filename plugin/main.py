@@ -8,6 +8,8 @@ import shutil
 import ssl
 import tempfile
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 
@@ -28,6 +30,11 @@ except ImportError:  # lets the backend run outside Decky for testing
 
 STORE_REPO = "buklasu/BukLasu-Addons"
 CATALOG_URL = "https://raw.githubusercontent.com/" + STORE_REPO + "/main/catalog.json"
+# Private addons: this repo holds its own catalog.json and the releases. It is read
+# with the token the user saves on the Deck; the token is sent nowhere else.
+PRIVATE_REPO = "buklasu/BukLasu-Private"
+PRIVATE_API = "https://api.github.com/repos/" + PRIVATE_REPO
+PRIVATE_UPLOADS = "https://uploads.github.com/repos/" + PRIVATE_REPO
 USER_AGENT = "BukLasu-Addons-Decky"
 CACHE_SECONDS = 90
 _cache = {}
@@ -48,6 +55,36 @@ def _http_get(url, accept="application/vnd.github+json", timeout=30):
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": accept})
     with urllib.request.urlopen(req, timeout=timeout, context=_ssl_context()) as resp:
         return resp.read()
+
+
+def _private_get(url, accept="application/vnd.github+json", timeout=30, token=None, data=None, ctype=None,
+                 size=None):
+    """Call the private repo's API with the saved token (POST when data is given)."""
+    if url != PRIVATE_API and not url.startswith((PRIVATE_API + "/", PRIVATE_UPLOADS + "/")):
+        raise RuntimeError("Klucz działa tylko dla prywatnego repo")
+    token = token or _load_settings().get("private_token")
+    if not token:
+        raise RuntimeError("Brak klucza do prywatnych addonów")
+    req = urllib.request.Request(url, data=data, headers={"User-Agent": USER_AGENT, "Accept": accept})
+    if data is not None:
+        req.add_header("Content-Type", ctype or "application/json")
+        if size is not None:
+            req.add_header("Content-Length", str(size))
+    # Unredirected: downloads redirect to another host, which must not get the token.
+    req.add_unredirected_header("Authorization", "Bearer " + token)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout, context=_ssl_context()) as resp:
+            return resp.read()
+    except urllib.error.HTTPError as e:
+        if e.code == 401:
+            raise RuntimeError("Klucz jest zły albo wygasł") from None
+        if e.code in (403, 404):
+            raise RuntimeError("Klucz nie ma dostępu albo brakuje pliku w " + PRIVATE_REPO +
+                               (". Do wysyłania klucz musi mieć Contents: Read and write" if data is not None else "")
+                               ) from None
+        if e.code == 422 and data is not None:
+            raise RuntimeError("GitHub odrzucił wysyłkę. Repo " + PRIVATE_REPO + " musi mieć plik README") from None
+        raise
 
 
 def _cached(key, fn):
@@ -75,6 +112,7 @@ def _load_settings():
 def _save_settings(data):
     tmp = _settings_path() + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
+        os.chmod(tmp, 0o600)  # the file can hold the private repo token
         json.dump(data, f, indent=2)
     os.replace(tmp, _settings_path())
 
@@ -93,7 +131,7 @@ def _runtime(*parts):
 # Catalog
 # ---------------------------------------------------------------------------
 
-def load_catalog():
+def load_public_catalog():
     def fetch():
         try:
             return json.loads(_http_get(CATALOG_URL, accept="application/json"))
@@ -104,10 +142,39 @@ def load_catalog():
     return _cached("catalog", fetch)["addons"]
 
 
+def load_private_catalog():
+    if not _load_settings().get("private_token"):
+        return []
+
+    def fetch():
+        data = json.loads(_private_get(PRIVATE_API + "/contents/catalog.json",
+                                       accept="application/vnd.github.raw+json"))
+        return [dict(a, repo=PRIVATE_REPO, private=True) for a in data["addons"]]
+    return _cached("private-catalog", fetch)
+
+
+def set_private_token(token):
+    """Check the token against the private repo and save it; an empty one removes it."""
+    token = (token or "").strip()
+    if token:
+        if not re.fullmatch(r"[A-Za-z0-9_]+", token):
+            raise RuntimeError("To nie wygląda na klucz GitHuba")
+        _private_get(PRIVATE_API, token=token)
+    settings = _load_settings()
+    if token:
+        settings["private_token"] = token
+    else:
+        settings.pop("private_token", None)
+    _save_settings(settings)
+    _cache.clear()
+    return {"ok": True}
+
+
 def _addon(addon_id):
-    for a in load_catalog():
-        if a["id"] == addon_id:
-            return a
+    for load in (load_public_catalog, load_private_catalog):
+        for a in load():
+            if a["id"] == addon_id:
+                return a
     raise RuntimeError("Nieznany addon: " + addon_id)
 
 
@@ -192,7 +259,10 @@ RESTART_RE = re.compile(r"<!--\s*restart:\s*(yes|no)\s*-->")
 
 def list_releases(addon):
     def fetch():
-        data = json.loads(_http_get("https://api.github.com/repos/" + addon["repo"] + "/releases?per_page=50"))
+        if addon.get("private"):
+            data = json.loads(_private_get(PRIVATE_API + "/releases?per_page=50"))
+        else:
+            data = json.loads(_http_get("https://api.github.com/repos/" + addon["repo"] + "/releases?per_page=50"))
         out = []
         for rel in data:
             if rel.get("draft"):
@@ -207,7 +277,7 @@ def list_releases(addon):
             out.append({
                 "tag": rel.get("tag_name"),
                 "published": (rel.get("published_at") or "")[:10],
-                "url": asset.get("browser_download_url"),
+                "url": asset.get("url" if addon.get("private") else "browser_download_url"),
                 "restart": bool(m and m.group(1) == "yes"),
                 "notes": RESTART_RE.sub("", body).strip(),
             })
@@ -288,7 +358,8 @@ def install(addon_id, tag=None):
     try:
         zip_path = os.path.join(work, "addon.zip")
         with open(zip_path, "wb") as f:
-            f.write(_http_get(rel["url"], accept="application/octet-stream", timeout=300))
+            get = _private_get if addon.get("private") else _http_get
+            f.write(get(rel["url"], accept="application/octet-stream", timeout=300))
         staging = os.path.join(work, "staging")
         with zipfile.ZipFile(zip_path) as zf:
             new_dirs = _validate_zip(addon, zf)
@@ -350,6 +421,150 @@ def rollback(addon_id):
 
 
 # ---------------------------------------------------------------------------
+# Game settings: send everything to the private repo, restore from it
+# ---------------------------------------------------------------------------
+
+GAME_RE = re.compile(rb"(^|[\\/\0])wow[a-z0-9_-]*\.exe", re.I)
+ACCOUNT_RE = re.compile(r"^\s*SET\s+account(Name|List)\b", re.I)  # the Battle.net login
+SETTINGS_TAG = "ustawienia-"
+
+
+def _game_running():
+    for path in glob.glob("/proc/[0-9]*/cmdline"):
+        try:
+            with open(path, "rb") as f:
+                if GAME_RE.search(f.read()):
+                    return True
+        except OSError:
+            pass
+    return False
+
+
+def _need_game_off():
+    if _game_running():
+        raise RuntimeError("Najpierw całkiem wyłącz grę")
+
+
+def _wtf_dir():
+    addons_dir = get_addons_dir()
+    wtf = os.path.join(os.path.dirname(os.path.dirname(addons_dir)), "WTF") if addons_dir else None
+    if not wtf or not os.path.isdir(wtf):
+        raise RuntimeError("Nie znalazłem folderu z ustawieniami gry (WTF)")
+    return wtf
+
+
+def _config_lines(path, account):
+    """Lines of Config.wtf: only the login lines, or everything but them."""
+    try:
+        with open(path, encoding="utf-8", errors="surrogateescape") as f:
+            return [x for x in f.read().splitlines() if bool(ACCOUNT_RE.match(x)) == account]
+    except OSError:
+        return []
+
+
+def _addon_versions(addons_dir):
+    out = {}
+    for d in sorted(os.listdir(addons_dir)):
+        full = os.path.join(addons_dir, d)
+        if not os.path.isdir(full):
+            continue
+        version = ""
+        for toc in sorted(glob.glob(os.path.join(glob.escape(full), "*.toc"))):
+            with open(toc, encoding="utf-8", errors="replace") as f:
+                m = re.search(r"^##\s*Version:\s*(.+?)\s*$", f.read(), re.M | re.I)
+            if m:
+                version = m.group(1)
+                break
+        out[d] = version
+    return out
+
+
+def _zip_tree(zf, src, arc):
+    for root, _, names in os.walk(src):
+        for n in names:
+            full = os.path.join(root, n)
+            rel = os.path.relpath(full, src).replace(os.sep, "/")
+            if arc == "WTF" and rel.lower().startswith("config.wtf"):
+                zf.writestr(arc + "/" + rel, "\n".join(_config_lines(full, False)).encode("utf-8", "surrogateescape"))
+            else:
+                zf.write(full, arc + "/" + rel)
+
+
+def _make_settings_zip(path, with_addon_files):
+    wtf, addons_dir = _wtf_dir(), get_addons_dir()
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, strict_timestamps=False) as zf:
+        _zip_tree(zf, wtf, "WTF")
+        zf.writestr("addons.json", json.dumps(
+            {"flavor": _flavor_of(addons_dir), "addons": _addon_versions(addons_dir)}, indent=2, ensure_ascii=False))
+        if with_addon_files:
+            for d in sorted(os.listdir(addons_dir)):
+                if d.startswith("EllesmereUI") and os.path.isdir(os.path.join(addons_dir, d)):
+                    _zip_tree(zf, os.path.join(addons_dir, d), "AddOns/" + d)
+
+
+def send_settings():
+    _need_game_off()
+    if not _load_settings().get("private_token"):
+        raise RuntimeError("Najpierw dodaj klucz prywatny")
+    if not json.loads(_private_get(PRIVATE_API)).get("private"):
+        raise RuntimeError("Repo " + PRIVATE_REPO + " jest publiczne. Ustaw je jako Private")
+    tag = SETTINGS_TAG + time.strftime("%Y%m%d-%H%M%S")
+    work = tempfile.mkdtemp(dir=_runtime("tmp"))
+    try:
+        path = os.path.join(work, tag + ".zip")
+        _make_settings_zip(path, True)
+        size = os.path.getsize(path)
+        rel = json.loads(_private_get(PRIVATE_API + "/releases", data=json.dumps(
+            {"tag_name": tag, "name": tag, "prerelease": True}).encode()))
+        with open(path, "rb") as f:
+            _private_get(PRIVATE_UPLOADS + "/releases/%d/assets?name=%s" % (rel["id"], urllib.parse.quote(tag + ".zip")),
+                         data=f, ctype="application/zip", size=size, timeout=900)
+        return {"ok": True, "tag": tag, "size_mb": round(size / 1048576, 1)}
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def list_settings():
+    out = []
+    for rel in json.loads(_private_get(PRIVATE_API + "/releases?per_page=100")):
+        asset = next((a for a in rel.get("assets", []) if a["name"] == rel["tag_name"] + ".zip"
+                      and a.get("state", "uploaded") == "uploaded"), None)
+        if asset and rel["tag_name"].startswith(SETTINGS_TAG):
+            out.append({"tag": rel["tag_name"], "url": asset["url"], "size_mb": round(asset["size"] / 1048576, 1)})
+    return sorted(out, key=lambda x: x["tag"], reverse=True)
+
+
+def restore_settings(tag):
+    """Put the saved WTF files back; addon files are left alone. The current state is kept on the Deck first."""
+    _need_game_off()
+    item = next((x for x in list_settings() if x["tag"] == tag), None)
+    if not item:
+        raise RuntimeError("Nie ma kopii " + str(tag))
+    wtf = _wtf_dir()
+    work = tempfile.mkdtemp(dir=_runtime("tmp"))
+    try:
+        path = os.path.join(work, "s.zip")
+        with open(path, "wb") as f:
+            f.write(_private_get(item["url"], accept="application/octet-stream", timeout=900))
+        staging = os.path.join(work, "staging")
+        with zipfile.ZipFile(path) as zf:
+            names = [n for n in zf.namelist() if n.startswith("WTF/") and not n.endswith("/")]
+            if not names or any(".." in n.replace("\\", "/").split("/") for n in names):
+                raise ValueError("Zła paczka z ustawieniami")
+            zf.extractall(staging, names)
+        _need_game_off()
+        _make_settings_zip(os.path.join(_runtime("settings-backup"), "przed-przywroceniem.zip"), False)
+        login = _config_lines(os.path.join(wtf, "Config.wtf"), True)
+        shutil.copytree(os.path.join(staging, "WTF"), wtf, dirs_exist_ok=True)
+        if login:
+            with open(os.path.join(wtf, "Config.wtf"), "a", encoding="utf-8", errors="surrogateescape") as f:
+                f.write("\n" + "\n".join(login) + "\n")
+        return {"ok": True, "tag": tag}
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+# ---------------------------------------------------------------------------
 # Status for the panel
 # ---------------------------------------------------------------------------
 
@@ -358,12 +573,17 @@ def overview(force=False):
         _cache.clear()
     addons_dir = get_addons_dir()
     settings = _load_settings()
-    result = {"addons_dir": addons_dir, "flavor": _flavor_of(addons_dir), "addons": [], "error": None}
+    result = {"addons_dir": addons_dir, "flavor": _flavor_of(addons_dir), "addons": [], "error": None,
+              "has_token": bool(settings.get("private_token")), "private_error": None}
     try:
-        catalog = load_catalog()
+        catalog = list(load_public_catalog())
     except Exception as e:
         result["error"] = "Nie mogę wczytać listy addonów: " + str(e)
         return result
+    try:
+        catalog += load_private_catalog()
+    except Exception as e:
+        result["private_error"] = "Prywatne addony: " + str(e)
 
     for addon in catalog:
         state = settings.get("addons", {}).get(addon["id"], {})
@@ -466,3 +686,19 @@ class Plugin:
     async def rollback(self, addon_id):
         async with self.lock:
             return await self._run(rollback, addon_id)
+
+    async def set_token(self, token=""):
+        async with self.lock:
+            return await self._run(set_private_token, token)
+
+    async def send_settings(self):
+        async with self.lock:
+            return await self._run(send_settings)
+
+    async def list_settings(self):
+        result = await self._run(list_settings)
+        return result if isinstance(result, list) else []
+
+    async def restore_settings(self, tag):
+        async with self.lock:
+            return await self._run(restore_settings, tag)

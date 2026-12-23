@@ -6,6 +6,7 @@ import {
   ModalRoot,
   PanelSection,
   PanelSectionRow,
+  TextField,
   showModal,
   staticClasses,
 } from "@decky/ui";
@@ -31,6 +32,8 @@ type Overview = {
   flavor: string | null;
   addons: Addon[];
   error: string | null;
+  has_token: boolean;
+  private_error: string | null;
 };
 
 type Version = {
@@ -47,6 +50,11 @@ const getOverview = callable<[force: boolean], Overview>("get_overview");
 const getVersions = callable<[addonId: string], Version[]>("get_versions");
 const installAddon = callable<[addonId: string, tag: string | null], Result>("install");
 const rollbackAddon = callable<[addonId: string], Result>("rollback");
+const setToken = callable<[token: string], Result>("set_token");
+type Saved = { tag: string; size_mb: number };
+const sendSettings = callable<[], Result & { size_mb?: number }>("send_settings");
+const listSettings = callable<[], Saved[]>("list_settings");
+const restoreSettings = callable<[tag: string], Result>("restore_settings");
 
 const TITLE = "BukLasu Addons";
 
@@ -95,6 +103,88 @@ function VersionsModal(props: {
           <DialogButton key={v.tag} disabled={busy || v.installed} onClick={() => pick(v)}>
             {v.tag}  ·  {v.published}
             {v.installed ? "  ·  zainstalowana" : v.restart ? "  ·  ⚠ restart gry" : "  ·  /reload"}
+          </DialogButton>
+        ))}
+      </Focusable>
+    </ModalRoot>
+  );
+}
+
+function TokenModal(props: { hasToken: boolean; closeModal?: () => void; onDone: () => void }) {
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const save = async (token: string) => {
+    setBusy(true);
+    setError(null);
+    const res = await setToken(token);
+    setBusy(false);
+    if (!res.ok) {
+      setError(res.error ?? "nieznany błąd");
+      return;
+    }
+    toaster.toast({ title: TITLE, body: token ? "Klucz działa i jest zapisany." : "Klucz usunięty." });
+    props.closeModal?.();
+    props.onDone();
+  };
+
+  return (
+    <ModalRoot closeModal={props.closeModal}>
+      <div style={{ fontSize: "1.2em", fontWeight: "bold", marginBottom: "8px" }}>Klucz do prywatnych addonów</div>
+      <TextField
+        label="Wklej klucz z GitHuba"
+        description={error ? `Błąd: ${error}` : "Zostaje tylko na tym Decku."}
+        bIsPassword={true}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+      />
+      <Focusable style={{ display: "flex", gap: "6px", marginTop: "10px" }}>
+        <DialogButton disabled={busy || !value.trim()} onClick={() => save(value)}>
+          {busy ? "Sprawdzam…" : "Zapisz"}
+        </DialogButton>
+        {props.hasToken && (
+          <DialogButton disabled={busy} onClick={() => save("")}>
+            Usuń klucz
+          </DialogButton>
+        )}
+      </Focusable>
+    </ModalRoot>
+  );
+}
+
+function RestoreModal(props: { closeModal?: () => void }) {
+  const [list, setList] = useState<Saved[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
+
+  useEffect(() => {
+    listSettings().then(setList);
+  }, []);
+
+  const pick = async (tag: string) => {
+    if (picked !== tag) {
+      setPicked(tag);
+      return;
+    }
+    setBusy(true);
+    const res = await restoreSettings(tag);
+    setBusy(false);
+    toaster.toast({ title: TITLE, body: res.ok ? "Ustawienia przywrócone." : `Błąd: ${res.error ?? "nieznany"}` });
+    if (res.ok) props.closeModal?.();
+  };
+
+  return (
+    <ModalRoot closeModal={props.closeModal}>
+      <div style={{ fontSize: "1.2em", fontWeight: "bold", marginBottom: "8px" }}>Przywróć ustawienia gry</div>
+      <div style={{ marginBottom: "8px" }}>Gra musi być wyłączona. Obecne ustawienia zostaną zastąpione.</div>
+      {!list && <div>Wczytuję…</div>}
+      {list && list.length === 0 && <div>Nie ma jeszcze żadnej kopii.</div>}
+      <Focusable style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+        {list?.map((v) => (
+          <DialogButton key={v.tag} disabled={busy} onClick={() => pick(v.tag)}>
+            {picked === v.tag ? "Na pewno? Naciśnij jeszcze raz: " : ""}
+            {v.tag.replace("ustawienia-", "")}  ·  {v.size_mb} MB
           </DialogButton>
         ))}
       </Focusable>
@@ -181,6 +271,17 @@ function Content() {
     refresh(false);
   }, []);
 
+  const doSend = async () => {
+    setBusy(true);
+    toaster.toast({ title: TITLE, body: "Wysyłam ustawienia, to może chwilę potrwać…" });
+    const res = await sendSettings();
+    setBusy(false);
+    toaster.toast({
+      title: TITLE,
+      body: res.ok ? `Ustawienia wysłane (${res.size_mb} MB).` : `Błąd: ${res.error ?? "nieznany"}`,
+    });
+  };
+
   return (
     <>
       {data?.error && (
@@ -214,6 +315,36 @@ function Content() {
             Sprawdź aktualizacje
           </ButtonItem>
         </PanelSectionRow>
+        {data?.private_error && (
+          <PanelSectionRow>
+            <Field description={data.private_error} />
+          </PanelSectionRow>
+        )}
+        {data && (
+          <PanelSectionRow>
+            <ButtonItem
+              layout="below"
+              disabled={busy}
+              onClick={() => showModal(<TokenModal hasToken={data.has_token} onDone={() => refresh(true)} />)}
+            >
+              {data.has_token ? "Zmień klucz prywatny" : "Dodaj klucz prywatny"}
+            </ButtonItem>
+          </PanelSectionRow>
+        )}
+        {data?.has_token && (
+          <PanelSectionRow>
+            <ButtonItem layout="below" disabled={busy} onClick={doSend}>
+              Wyślij wszystkie ustawienia
+            </ButtonItem>
+          </PanelSectionRow>
+        )}
+        {data?.has_token && (
+          <PanelSectionRow>
+            <ButtonItem layout="below" disabled={busy} onClick={() => showModal(<RestoreModal />)}>
+              Przywróć ustawienia
+            </ButtonItem>
+          </PanelSectionRow>
+        )}
         {data?.flavor && (
           <PanelSectionRow>
             <Field description={`Gra: ${data.flavor}`} />
