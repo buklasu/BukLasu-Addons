@@ -57,6 +57,7 @@ const setToken = callable<[token: string], Result>("set_token");
 const loadTokenFile = callable<[], Result>("load_token_file");
 type Saved = { tag: string; size_mb: number };
 const sendSettings = callable<[], Result & { size_mb?: number }>("send_settings");
+const sendAnalysis = callable<[], Result & { age_min?: number }>("send_analysis");
 type Progress = {
   active: boolean;
   phase?: "pack" | "connect" | "send";
@@ -365,6 +366,21 @@ function Content() {
     });
   };
 
+  const doAnalysis = async () => {
+    setBusy(true);
+    const res = await sendAnalysis();
+    setBusy(false);
+    const age = res.age_min ?? 0;
+    toaster.toast({
+      title: TITLE,
+      body: !res.ok
+        ? `Błąd: ${res.error ?? "nieznany"}`
+        : age < 3
+          ? "Dane wysłane."
+          : `Wysłane, ale dane są sprzed ${age} min. Zrób /reload i wyślij jeszcze raz.`,
+    });
+  };
+
   return (
     <>
       {data?.store_update && (
@@ -420,6 +436,18 @@ function Content() {
               onClick={() => showModal(<TokenModal hasToken={data.has_token} onDone={() => refresh(true)} />)}
             >
               {data.has_token ? "Zmień klucz prywatny" : "Dodaj klucz prywatny"}
+            </ButtonItem>
+          </PanelSectionRow>
+        )}
+        {data?.has_token && (
+          <PanelSectionRow>
+            <ButtonItem
+              layout="below"
+              disabled={busy || active}
+              onClick={doAnalysis}
+              description="PortalShop. Najpierw zrób /reload w grze."
+            >
+              Wyślij dane do analizy
             </ButtonItem>
           </PanelSectionRow>
         )}

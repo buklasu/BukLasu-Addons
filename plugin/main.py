@@ -586,6 +586,51 @@ def _send_settings():
         shutil.rmtree(work, ignore_errors=True)
 
 
+# PortalShop's own saved file (its log is in it) for looking into what the addon did.
+# Every sending is one more file in the same private release. The game may be running.
+ANALYSIS_TAG = "dane-portalshop"
+ANALYSIS_FILE = "PortalShopV2.lua"
+
+
+def _analysis_release():
+    for rel in json.loads(_private_get(PRIVATE_API + "/releases?per_page=100")):
+        if rel["tag_name"] == ANALYSIS_TAG:
+            return rel["id"]
+    return json.loads(_private_get(PRIVATE_API + "/releases", data=json.dumps(
+        {"tag_name": ANALYSIS_TAG, "name": "Dane PortalShop do analizy", "prerelease": True}).encode()))["id"]
+
+
+def send_analysis():
+    if not _load_settings().get("private_token"):
+        raise RuntimeError("Najpierw dodaj klucz prywatny")
+    if not json.loads(_private_get(PRIVATE_API)).get("private"):
+        raise RuntimeError("Repo " + PRIVATE_REPO + " jest publiczne. Ustaw je jako Private")
+    wtf, addons_dir = _wtf_dir(), get_addons_dir()
+    files = glob.glob(os.path.join(glob.escape(wtf), "Account", "*", "SavedVariables", ANALYSIS_FILE))
+    if not files:
+        raise RuntimeError("Nie ma jeszcze danych PortalShop. Zrób /reload w grze")
+    saved = max(os.path.getmtime(p) for p in files)
+    name = "portalshop-" + time.strftime("%Y%m%d-%H%M%S") + ".zip"
+    work = tempfile.mkdtemp(dir=_runtime("tmp"))
+    try:
+        path = os.path.join(work, name)
+        with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, strict_timestamps=False) as zf:
+            for n, p in enumerate(sorted(files), 1):
+                zf.write(p, "%d/%s" % (n, ANALYSIS_FILE))
+            zf.writestr("info.json", json.dumps({
+                "sent": time.strftime("%Y-%m-%d %H:%M:%S"),
+                "saved": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(saved)),
+                "game_running": _game_running(), "installed": _load_settings().get("addons", {}),
+                "addons": _addon_versions(addons_dir)}, indent=2, ensure_ascii=False))
+        size = os.path.getsize(path)
+        with open(path, "rb") as f:
+            _private_get(PRIVATE_UPLOADS + "/releases/%d/assets?name=%s" % (_analysis_release(), name),
+                         data=f, ctype="application/zip", size=size, timeout=300)
+        return {"ok": True, "age_min": max(0, int((time.time() - saved) // 60))}
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
 def list_settings():
     out = []
     for rel in json.loads(_private_get(PRIVATE_API + "/releases?per_page=100")):
@@ -784,6 +829,10 @@ class Plugin:
     async def send_settings(self):
         async with self.lock:
             return await self._run(send_settings)
+
+    async def send_analysis(self):
+        async with self.lock:
+            return await self._run(send_analysis)
 
     async def get_progress(self):
         return dict(_progress)

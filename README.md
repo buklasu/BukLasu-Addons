@@ -26,7 +26,8 @@ on every push to its main branch (`v<version>-buklasu<N>`), with release notes a
 - Shows the installed and the latest version of every addon, and whether an update needs `/reload` or a game restart.
 - Install / update, roll back to the previous version, or pick any version from the list.
 - Keeps one previous version as a backup; never touches folders that belong to other addons.
-- Optional: with a token for a private repo, installs private addons, and sends or restores the game settings.
+- Optional: with a token for a private repo, installs private addons, and sends or restores the game settings,
+  and sends PortalShop's saved data (its log) for analysis.
 - Shows a notification at startup when updates are waiting.
 
 To add an addon: give it the same release workflow (`.github/workflows/auto-release.yml` and
