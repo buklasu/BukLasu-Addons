@@ -78,6 +78,8 @@ def _private_get(url, accept="application/vnd.github+json", timeout=30, token=No
     except urllib.error.HTTPError as e:
         if e.code == 401:
             raise RuntimeError("Klucz jest zły albo wygasł") from None
+        if e.code == 404 and url.endswith("/contents/catalog.json"):
+            return b'{"addons": []}'  # no private addons yet
         if e.code in (403, 404):
             raise RuntimeError("Klucz nie ma dostępu albo brakuje pliku w " + PRIVATE_REPO +
                                (". Do wysyłania klucz musi mieć Contents: Read and write" if data is not None else "")
@@ -499,11 +501,39 @@ def _addon_versions(addons_dir):
     return out
 
 
+# What the panel shows while the settings are being sent.
+_progress = {"active": False}
+
+
+class _CountingFile:
+    """File whose reads move the upload progress."""
+
+    def __init__(self, f):
+        self.f = f
+        self.marks = [(time.monotonic(), 0)]
+
+    def read(self, size=-1):
+        data = self.f.read(size)
+        now, sent = time.monotonic(), _progress["done"] + len(data)
+        _progress["done"] = sent
+        if now - self.marks[-1][0] >= 0.5:  # speed over the last few seconds
+            self.marks = (self.marks + [(now, sent)])[-7:]
+            _progress["speed"] = int((sent - self.marks[0][1]) / (now - self.marks[0][0]))
+        return data
+
+
+def _count_files(wtf, addons_dir):
+    dirs = [wtf] + [os.path.join(addons_dir, d) for d in os.listdir(addons_dir) if d.startswith("EllesmereUI")]
+    return sum(len(names) for d in dirs for _, _, names in os.walk(d))
+
+
 def _zip_tree(zf, src, arc):
     for root, _, names in os.walk(src):
         for n in names:
             full = os.path.join(root, n)
             rel = os.path.relpath(full, src).replace(os.sep, "/")
+            if _progress.get("phase") == "pack":
+                _progress["done"] += 1
             if arc == "WTF" and rel.lower().startswith("config.wtf"):
                 zf.writestr(arc + "/" + rel, "\n".join(_config_lines(full, False)).encode("utf-8", "surrogateescape"))
             else:
@@ -523,6 +553,14 @@ def _make_settings_zip(path, with_addon_files):
 
 
 def send_settings():
+    try:
+        return _send_settings()
+    finally:
+        _progress.clear()
+        _progress["active"] = False
+
+
+def _send_settings():
     _need_game_off()
     if not _load_settings().get("private_token"):
         raise RuntimeError("Najpierw dodaj klucz prywatny")
@@ -532,13 +570,17 @@ def send_settings():
     work = tempfile.mkdtemp(dir=_runtime("tmp"))
     try:
         path = os.path.join(work, tag + ".zip")
+        files = _count_files(_wtf_dir(), get_addons_dir())
+        _progress.update(active=True, phase="pack", done=0, total=files, files=files, speed=0)
         _make_settings_zip(path, True)
         size = os.path.getsize(path)
+        _progress.update(phase="connect", done=0, total=size)
         rel = json.loads(_private_get(PRIVATE_API + "/releases", data=json.dumps(
             {"tag_name": tag, "name": tag, "prerelease": True}).encode()))
+        _progress["phase"] = "send"
         with open(path, "rb") as f:
             _private_get(PRIVATE_UPLOADS + "/releases/%d/assets?name=%s" % (rel["id"], urllib.parse.quote(tag + ".zip")),
-                         data=f, ctype="application/zip", size=size, timeout=900)
+                         data=_CountingFile(f), ctype="application/zip", size=size, timeout=900)
         return {"ok": True, "tag": tag, "size_mb": round(size / 1048576, 1)}
     finally:
         shutil.rmtree(work, ignore_errors=True)
@@ -742,6 +784,9 @@ class Plugin:
     async def send_settings(self):
         async with self.lock:
             return await self._run(send_settings)
+
+    async def get_progress(self):
+        return dict(_progress)
 
     async def list_settings(self):
         result = await self._run(list_settings)

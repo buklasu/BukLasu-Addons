@@ -6,6 +6,7 @@ import {
   ModalRoot,
   PanelSection,
   PanelSectionRow,
+  ProgressBarWithInfo,
   TextField,
   showModal,
   staticClasses,
@@ -56,6 +57,15 @@ const setToken = callable<[token: string], Result>("set_token");
 const loadTokenFile = callable<[], Result>("load_token_file");
 type Saved = { tag: string; size_mb: number };
 const sendSettings = callable<[], Result & { size_mb?: number }>("send_settings");
+type Progress = {
+  active: boolean;
+  phase?: "pack" | "connect" | "send";
+  done?: number;
+  total?: number;
+  files?: number;
+  speed?: number;
+};
+const getProgress = callable<[], Progress>("get_progress");
 const listSettings = callable<[], Saved[]>("list_settings");
 const restoreSettings = callable<[tag: string], Result>("restore_settings");
 
@@ -172,6 +182,57 @@ function TokenModal(props: { hasToken: boolean; closeModal?: () => void; onDone:
   );
 }
 
+function SendProgress(props: { sending: boolean; onActive: (active: boolean) => void }) {
+  const [p, setP] = useState<Progress>({ active: false });
+
+  // Also picks up a transfer that was started before the panel was closed.
+  useEffect(() => {
+    let live = true;
+    let timer: any;
+    const tick = async () => {
+      const now = await getProgress();
+      if (!live) return;
+      setP(now);
+      props.onActive(now.active);
+      if (now.active || props.sending) timer = setTimeout(tick, 500);
+    };
+    tick();
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [props.sending]);
+
+  if (!p.active) return null;
+  const mb = (n = 0) => (n / 1048576).toFixed(1);
+  const done = p.done ?? 0;
+  const total = p.total ?? 0;
+  const pct = total ? Math.min(100, Math.floor((done * 100) / total)) : 0;
+  const left = p.speed ? Math.ceil((total - done) / p.speed) : 0;
+  let title = "Łączę z GitHubem…";
+  let info = `${p.files ?? 0} plików, ${mb(total)} MB`;
+  if (p.phase === "pack") {
+    title = `Pakuję: ${pct}%`;
+    info = `Plik ${done} z ${total}`;
+  } else if (p.phase === "send") {
+    title = done >= total ? "Kończę…" : `Wysyłam: ${pct}%`;
+    info = `${mb(done)} z ${mb(total)} MB (${p.files} plików)`;
+    if (p.speed && done < total) info += `, ${mb(p.speed)} MB/s, zostało ok. ${left} s`;
+  }
+  return (
+    <PanelSectionRow>
+      <ProgressBarWithInfo
+        nProgress={p.phase === "connect" ? 0 : pct}
+        indeterminate={p.phase === "connect"}
+        sOperationText={title}
+        description={info}
+        layout="below"
+        bottomSeparator="none"
+      />
+    </PanelSectionRow>
+  );
+}
+
 function RestoreModal(props: { closeModal?: () => void }) {
   const [list, setList] = useState<Saved[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -281,6 +342,8 @@ function AddonSection(props: { addon: Addon; busy: boolean; setBusy: (b: boolean
 function Content() {
   const [data, setData] = useState<Overview | null>(null);
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [active, setActive] = useState(false);
 
   const refresh = async (force = false) => {
     setData(await getOverview(force));
@@ -292,8 +355,9 @@ function Content() {
 
   const doSend = async () => {
     setBusy(true);
-    toaster.toast({ title: TITLE, body: "Wysyłam ustawienia, to może chwilę potrwać…" });
+    setSending(true);
     const res = await sendSettings();
+    setSending(false);
     setBusy(false);
     toaster.toast({
       title: TITLE,
@@ -361,11 +425,12 @@ function Content() {
         )}
         {data?.has_token && (
           <PanelSectionRow>
-            <ButtonItem layout="below" disabled={busy} onClick={doSend}>
+            <ButtonItem layout="below" disabled={busy || active} onClick={doSend}>
               Wyślij wszystkie ustawienia
             </ButtonItem>
           </PanelSectionRow>
         )}
+        {data?.has_token && <SendProgress sending={sending} onActive={setActive} />}
         {data?.has_token && (
           <PanelSectionRow>
             <ButtonItem layout="below" disabled={busy} onClick={() => showModal(<RestoreModal />)}>
