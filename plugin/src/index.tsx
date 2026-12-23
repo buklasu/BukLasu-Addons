@@ -273,7 +273,13 @@ function RestoreModal(props: { closeModal?: () => void }) {
   );
 }
 
-function AddonSection(props: { addon: Addon; busy: boolean; setBusy: (b: boolean) => void; refresh: () => void }) {
+function AddonSection(props: {
+  addon: Addon;
+  busy: boolean;
+  setBusy: (b: boolean) => void;
+  refresh: () => void;
+  canSend: boolean;
+}) {
   const a = props.addon;
 
   const doInstall = async () => {
@@ -288,6 +294,21 @@ function AddonSection(props: { addon: Addon; busy: boolean; setBusy: (b: boolean
     report(a.name, await rollbackAddon(a.id));
     props.setBusy(false);
     props.refresh();
+  };
+
+  const doAnalysis = async () => {
+    props.setBusy(true);
+    const res = await sendAnalysis();
+    props.setBusy(false);
+    const age = res.age_min ?? 0;
+    toaster.toast({
+      title: TITLE,
+      body: !res.ok
+        ? `Błąd: ${res.error ?? "nieznany"}`
+        : age < 3
+          ? "Dane wysłane."
+          : `Wysłane, ale dane są sprzed ${age} min. Zrób /reload i wyślij jeszcze raz.`,
+    });
   };
 
   let mainLabel = "Zainstaluj";
@@ -320,6 +341,18 @@ function AddonSection(props: { addon: Addon; busy: boolean; setBusy: (b: boolean
           {mainLabel}
         </ButtonItem>
       </PanelSectionRow>
+      {props.canSend && a.id === "portalshop-buklasu" && (
+        <PanelSectionRow>
+          <ButtonItem
+            layout="below"
+            disabled={props.busy}
+            onClick={doAnalysis}
+            description="Najpierw zrób /reload w grze."
+          >
+            Wyślij dane do analizy
+          </ButtonItem>
+        </PanelSectionRow>
+      )}
       {a.backup_tag && (
         <PanelSectionRow>
           <ButtonItem layout="below" disabled={props.busy} onClick={doRollback}>
@@ -366,21 +399,6 @@ function Content() {
     });
   };
 
-  const doAnalysis = async () => {
-    setBusy(true);
-    const res = await sendAnalysis();
-    setBusy(false);
-    const age = res.age_min ?? 0;
-    toaster.toast({
-      title: TITLE,
-      body: !res.ok
-        ? `Błąd: ${res.error ?? "nieznany"}`
-        : age < 3
-          ? "Dane wysłane."
-          : `Wysłane, ale dane są sprzed ${age} min. Zrób /reload i wyślij jeszcze raz.`,
-    });
-  };
-
   return (
     <>
       {data?.store_update && (
@@ -415,7 +433,14 @@ function Content() {
       )}
       {data?.addons_dir &&
         data.addons.map((a) => (
-          <AddonSection key={a.id} addon={a} busy={busy} setBusy={setBusy} refresh={() => refresh(true)} />
+          <AddonSection
+            key={a.id}
+            addon={a}
+            busy={busy || active}
+            setBusy={setBusy}
+            refresh={() => refresh(true)}
+            canSend={data.has_token}
+          />
         ))}
       <PanelSection>
         <PanelSectionRow>
@@ -436,18 +461,6 @@ function Content() {
               onClick={() => showModal(<TokenModal hasToken={data.has_token} onDone={() => refresh(true)} />)}
             >
               {data.has_token ? "Zmień klucz prywatny" : "Dodaj klucz prywatny"}
-            </ButtonItem>
-          </PanelSectionRow>
-        )}
-        {data?.has_token && (
-          <PanelSectionRow>
-            <ButtonItem
-              layout="below"
-              disabled={busy || active}
-              onClick={doAnalysis}
-              description="PortalShop. Najpierw zrób /reload w grze."
-            >
-              Wyślij dane do analizy
             </ButtonItem>
           </PanelSectionRow>
         )}
