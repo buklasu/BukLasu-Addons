@@ -2,6 +2,8 @@ package main
 
 import (
 	"encoding/base64"
+	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"strings"
@@ -51,9 +53,21 @@ func unprotect(s string) string {
 
 var game struct {
 	sync.Mutex
-	at time.Time
-	on bool
+	at   time.Time
+	on   bool
+	what string
 }
+
+var withWindow map[uint32]bool // filled by eachWindow, under the lock of game
+
+var eachWindow = windows.NewCallback(func(hwnd, _ uintptr) uintptr {
+	if on, _, _ := user32.NewProc("IsWindowVisible").Call(hwnd); on != 0 {
+		var pid uint32
+		_, _ = windows.GetWindowThreadProcessId(windows.HWND(hwnd), &pid)
+		withWindow[pid] = true
+	}
+	return 1
+})
 
 func gameRunning() bool {
 	game.Lock()
@@ -68,12 +82,26 @@ func gameRunning() bool {
 	}
 	defer windows.CloseHandle(snap)
 	e := windows.ProcessEntry32{Size: uint32(unsafe.Sizeof(windows.ProcessEntry32{}))}
+	found := map[uint32]string{}
 	for err = windows.Process32First(snap, &e); err == nil; err = windows.Process32Next(snap, &e) {
 		n := strings.ToLower(windows.UTF16ToString(e.ExeFile[:]))
-		if n == "wow.exe" || strings.HasPrefix(n, "wow") && strings.HasSuffix(n, ".exe") && !strings.Contains(n, "voice") && !strings.Contains(n, "up") {
-			game.on = true
-			break
+		if strings.HasPrefix(n, "wow") && strings.HasSuffix(n, ".exe") && !strings.Contains(n, "voice") && !strings.Contains(n, "up") {
+			found[e.ProcessID] = n
 		}
+	}
+	// Helpers and leftovers of the game have no window, the game always has one.
+	what := ""
+	if len(found) > 0 {
+		withWindow = map[uint32]bool{}
+		user32.NewProc("EnumWindows").Call(eachWindow, 0)
+		for pid, n := range found {
+			what += fmt.Sprintf(" %s window=%v", n, withWindow[pid])
+			game.on = game.on || withWindow[pid]
+		}
+	}
+	if what != game.what {
+		game.what = what
+		log.Println("game:", game.on, what)
 	}
 	return game.on
 }

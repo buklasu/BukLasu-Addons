@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-type wait struct{ tag, why string } // why: "mine" or "game"
+type wait struct{ tag, why string } // why: "mine"
 
 var (
 	ticking sync.Once
@@ -47,24 +47,9 @@ func (a *App) keepFresh() {
 		}
 		off := a.set.NoCheck || a.set.NoAuto || a.busy || a.checking
 		due := time.Since(a.fetched) >= every
-		game := false
-		for _, w := range a.waits {
-			game = game || w.why == "game"
-		}
 		a.mu.Unlock()
-		switch {
-		case off:
-		case due:
+		if due && !off {
 			a.refresh(true)
-		case game && !gameRunning():
-			a.mu.Lock()
-			for id, w := range a.waits {
-				if w.why == "game" {
-					delete(a.waits, id)
-				}
-			}
-			a.mu.Unlock()
-			a.auto()
 		}
 	}
 }

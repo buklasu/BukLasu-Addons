@@ -97,7 +97,7 @@ type Row struct {
 	Log       []string `json:"log"`
 	Tags      []string `json:"tags"`
 	Manual    string   `json:"manual"`
-	Wait      string   `json:"wait"` // why it was not updated by itself: mine, game, held
+	Wait      string   `json:"wait"` // why it was not updated by itself: mine, held
 	Restart   bool     `json:"restart"`
 	Off       bool     `json:"off"`
 	Private   bool     `json:"private"`
@@ -904,9 +904,6 @@ func (a *App) install(x Addon, tag string, auto bool) (string, error) {
 		mine = len(changed) > 0
 		if auto && mine {
 			return a.later(x.ID, rel.Tag, "mine")
-		}
-		if auto && gameRunning() && needsRestart(now, next) {
-			return a.later(x.ID, rel.Tag, "game")
 		}
 		if mine && warn && !a.confirm(&Ask{ID: x.ID, Name: showName(x), Files: changed, Unknown: known == nil}) {
 			return "", nil
