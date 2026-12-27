@@ -1,0 +1,55 @@
+name: Build Windows launcher
+
+# A new number in pc/VERSION publishes the launcher as pc-v<version>.
+# It is never the "latest" release: the Decky plugin installs from that one.
+
+on:
+  push:
+    branches: [main]
+    paths: ['pc/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pc-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Is this a new version?
+        run: |
+          version=$(tr -d '[:space:]' < pc/VERSION)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Bad pc/VERSION"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          if gh release view "pc-v$version" >/dev/null 2>&1; then echo "pc-v$version is already out"; else echo "NEW=1" >> "$GITHUB_ENV"; fi
+
+      - uses: actions/setup-go@v5
+        if: env.NEW
+        with:
+          go-version: '1.27.5'
+          cache: false
+
+      - name: Build
+        if: env.NEW
+        working-directory: pc
+        run: |
+          grep -q "\"FileVersion\", \"$VERSION\"" app.rc || { echo "app.rc has another version"; exit 1; }
+          sudo apt-get update -qq && sudo apt-get install -y -qq binutils-mingw-w64-x86-64
+          ./build.sh "$RUNNER_TEMP/BukLasu-Addons-PC.exe"
+
+      - name: Publish release
+        if: env.NEW
+        run: |
+          notes=$(git log -1 --pretty='%s')
+          gh release create "pc-v$VERSION" "$RUNNER_TEMP/BukLasu-Addons-PC.exe" --target "$GITHUB_SHA" \
+            --title "BukLasu Addons PC $VERSION" --notes "$notes" --latest=false

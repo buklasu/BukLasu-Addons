@@ -10,6 +10,12 @@ Decky → Settings → General → Developer mode on → Developer → Install p
 https://github.com/buklasu/BukLasu-Addons/releases/latest/download/BukLasu-Addons.zip
 ```
 
+## Windows
+
+The same store as a normal Windows program: `BukLasu-Addons-PC.exe` from the newest `pc-v*` release on the
+[releases page](https://github.com/buklasu/BukLasu-Addons/releases). It updates itself. Source: [`pc/`](pc).
+To publish a new version, change `pc/VERSION` and the numbers in `pc/app.rc`.
+
 ## Addons in the store
 
 Listed in [`catalog.json`](catalog.json). Each addon lives in its own repo and publishes a release
