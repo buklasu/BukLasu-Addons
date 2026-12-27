@@ -75,6 +75,8 @@ type Settings struct {
 	Key       string            `json:"key,omitempty"` // protected for this Windows account
 	NoCheck   bool              `json:"no_check"`
 	NoWarn    bool              `json:"no_warn"`
+	NoAuto    bool              `json:"no_auto"`
+	Held      map[string]string `json:"held,omitempty"` // newest release at the time he chose another one
 }
 
 type Copy struct {
@@ -95,6 +97,7 @@ type Row struct {
 	Log       []string `json:"log"`
 	Tags      []string `json:"tags"`
 	Manual    string   `json:"manual"`
+	Wait      string   `json:"wait"` // why it was not updated by itself: mine, game, held
 	Restart   bool     `json:"restart"`
 	Off       bool     `json:"off"`
 	Private   bool     `json:"private"`
@@ -133,6 +136,7 @@ type State struct {
 	AutoCheck bool   `json:"autoCheck"`
 	Warn      bool   `json:"warn"`
 	Autostart bool   `json:"autostart"`
+	Auto      bool   `json:"auto"`
 
 	Self Launcher `json:"self"`
 }
@@ -156,6 +160,7 @@ type App struct {
 	keyBusy  bool
 	keyFail  string
 	jobs     map[string]*job
+	waits    map[string]wait
 	busy     bool
 	ask      *Ask
 	answer   chan bool
@@ -169,7 +174,7 @@ type App struct {
 // ---------------------------------------------------------------- settings
 
 func newApp(data string) *App {
-	a := &App{data: data, releases: map[string][]Release{}, jobs: map[string]*job{},
+	a := &App{data: data, releases: map[string][]Release{}, jobs: map[string]*job{}, waits: map[string]wait{},
 		answer: make(chan bool), client: &http.Client{Timeout: 10 * time.Minute}}
 	a.self.Version = version
 	a.release, a.reclaim, a.quit = func() {}, func() {}, func() {}
@@ -389,6 +394,7 @@ func (a *App) check(force bool) {
 	}
 	sort.SliceStable(list, func(i, j int) bool { return rank(list[i]) < rank(list[j]) })
 	a.addons = list
+	a.waits = map[string]wait{}
 	for id, r := range found {
 		a.releases[id] = r
 	}
@@ -841,7 +847,7 @@ func (a *App) download(x Addon, rel Release, to string) error {
 	}
 }
 
-func (a *App) install(x Addon, tag string) (string, error) {
+func (a *App) install(x Addon, tag string, auto bool) (string, error) {
 	a.mu.Lock()
 	var rel *Release
 	for i, r := range a.releases[x.ID] {
@@ -885,6 +891,9 @@ func (a *App) install(x Addon, tag string) (string, error) {
 	if len(now) > 0 {
 		if len(diff(now, next)) == 0 { // already these very files
 			a.remember(x.ID, rel.Tag, next)
+			if auto {
+				return "", nil
+			}
 			return "same", nil
 		}
 		known := a.readManifest(x.ID)
@@ -893,6 +902,12 @@ func (a *App) install(x Addon, tag string) (string, error) {
 			changed = diff(now, known)
 		}
 		mine = len(changed) > 0
+		if auto && mine {
+			return a.later(x.ID, rel.Tag, "mine")
+		}
+		if auto && gameRunning() && needsRestart(now, next) {
+			return a.later(x.ID, rel.Tag, "game")
+		}
 		if mine && warn && !a.confirm(&Ask{ID: x.ID, Name: showName(x), Files: changed, Unknown: known == nil}) {
 			return "", nil
 		}
@@ -906,10 +921,21 @@ func (a *App) install(x Addon, tag string) (string, error) {
 		return "", err
 	}
 	a.remember(x.ID, rel.Tag, next)
+	if auto && !gameRunning() {
+		return "", nil
+	}
 	if needsRestart(now, next) {
 		return "restart", nil
 	}
 	return "reload", nil
+}
+
+// later leaves the addon as it is and lets the window say why.
+func (a *App) later(id, tag, why string) (string, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.waits[id] = wait{tag, why}
+	return "", nil
 }
 
 func (a *App) remember(id, tag string, files map[string]string) {
@@ -1010,7 +1036,7 @@ func (a *App) state() State {
 	manual := a.manuals()
 	s := State{Folder: a.set.Folder, Game: gameRunning(), Checking: a.checking, Busy: a.busy, Checked: a.checked, Error: a.err,
 		Rows: []Row{}, Copies: a.copies(), Ask: a.ask, HasKey: a.set.Key != "", KeyError: a.keyErr, KeyBusy: a.keyBusy, KeyFail: a.keyFail,
-		AutoCheck: !a.set.NoCheck, Warn: !a.set.NoWarn, Autostart: autostart(), Self: a.self}
+		AutoCheck: !a.set.NoCheck, Warn: !a.set.NoWarn, Autostart: autostart(), Auto: !a.set.NoAuto, Self: a.self}
 	for i := range s.Copies {
 		s.Copies[i].Tag = short(s.Copies[i].Tag)
 	}
@@ -1037,6 +1063,11 @@ func (a *App) state() State {
 			r.Update = !r.Off && tag != rels[0].Tag
 			if r.Manual != "" && build(tag) > build(rels[0].Tag) {
 				r.Update = false // put in by hand before its release came out
+			}
+			if w := a.waits[x.ID]; r.Update && w.tag == rels[0].Tag {
+				r.Wait = w.why
+			} else if r.Update && a.set.Held[x.ID] == rels[0].Tag {
+				r.Wait = "held"
 			}
 			at := -1
 			for i, l := range rels {
@@ -1096,7 +1127,7 @@ func (a *App) call(method string, in Args) (any, error) {
 	case "state":
 		return a.state(), nil
 	case "check":
-		go a.check(true)
+		go a.refresh(true)
 	case "open": // the window is up
 		a.windowUp()
 		a.mu.Lock()
@@ -1111,12 +1142,19 @@ func (a *App) call(method string, in Args) (any, error) {
 			}
 			a.mu.Unlock()
 		} else {
-			go a.check(false)
+			go a.refresh(false)
 		}
+		ticking.Do(func() { go a.keepFresh() })
 	case "launcher":
 		return nil, a.updateLauncher()
 	case "install":
-		return nil, a.start([]string{in.ID}, func(x Addon) (string, error) { return a.install(x, in.Tag) })
+		return nil, a.start([]string{in.ID}, func(x Addon) (string, error) {
+			done, err := a.install(x, in.Tag, false)
+			if err == nil && done != "" {
+				a.hold(x.ID, in.Tag)
+			}
+			return done, err
+		})
 	case "all":
 		var ids []string
 		for _, r := range a.state().Rows {
@@ -1127,9 +1165,27 @@ func (a *App) call(method string, in Args) (any, error) {
 		if len(ids) == 0 {
 			return nil, nil
 		}
-		return nil, a.start(ids, func(x Addon) (string, error) { return a.install(x, "") })
+		return nil, a.start(ids, func(x Addon) (string, error) {
+			done, err := a.install(x, "", false)
+			if err == nil && done != "" {
+				a.hold(x.ID, "")
+			}
+			return done, err
+		})
 	case "restore":
-		return nil, a.start([]string{in.ID}, func(x Addon) (string, error) { return a.restore(x, in.Dir) })
+		return nil, a.start([]string{in.ID}, func(x Addon) (string, error) {
+			done, err := a.restore(x, in.Dir)
+			if err == nil {
+				a.mu.Lock()
+				tag := a.set.Installed[x.ID]
+				a.mu.Unlock()
+				if tag == "" {
+					tag = "?"
+				}
+				a.hold(x.ID, tag)
+			}
+			return done, err
+		})
 	case "forget":
 		for _, c := range a.copies() { // only a copy that is really there
 			if c.ID == in.ID && c.Dir == in.Dir {
@@ -1157,6 +1213,8 @@ func (a *App) call(method string, in Args) (any, error) {
 			a.set.NoCheck = !in.On
 		case "warn":
 			a.set.NoWarn = !in.On
+		case "auto":
+			a.set.NoAuto = !in.On
 		case "autostart":
 			return nil, setAutostart(in.On)
 		}

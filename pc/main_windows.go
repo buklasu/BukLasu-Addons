@@ -125,11 +125,14 @@ func main() {
 		selftest(app)
 		return
 	}
-	if quiet { // started with Windows: the window comes only with news
-		app.check(true)
+	if quiet { // started with Windows: the window comes only when it needs the user
+		app.refresh(true)
+		for app.state().Busy {
+			time.Sleep(200 * time.Millisecond)
+		}
 		news := app.state().Self.New != ""
 		for _, r := range app.state().Rows {
-			news = news || r.Update && r.Installed
+			news = news || r.Update && r.Installed && r.Wait != "held"
 		}
 		if !news {
 			return

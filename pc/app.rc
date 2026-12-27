@@ -1,19 +1,19 @@
 1 ICON "app.ico"
 1 24 "app.manifest"
 1 VERSIONINFO
-FILEVERSION 1,1,1,0
-PRODUCTVERSION 1,1,1,0
+FILEVERSION 1,2,0,0
+PRODUCTVERSION 1,2,0,0
 FILEOS 0x40004
 FILETYPE 1
 {
  BLOCK "StringFileInfo" { BLOCK "040904B0" {
   VALUE "CompanyName", "BukLasu"
   VALUE "FileDescription", "BukLasu Addons"
-  VALUE "FileVersion", "1.1.1"
+  VALUE "FileVersion", "1.2.0"
   VALUE "InternalName", "BukLasuAddons"
   VALUE "OriginalFilename", "BukLasu Addons.exe"
   VALUE "ProductName", "BukLasu Addons"
-  VALUE "ProductVersion", "1.1.1"
+  VALUE "ProductVersion", "1.2.0"
  } }
  BLOCK "VarFileInfo" { VALUE "Translation", 0x409, 1200 }
 }

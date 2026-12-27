@@ -19,7 +19,7 @@ func main() {
 	if v := os.Getenv("BREAK"); v != "" && v == version { // a launcher that will not start
 		os.Exit(3)
 	}
-	startWait = 8 * time.Second
+	startWait, tick = 8*time.Second, time.Second
 	var door net.Listener
 	open := func() {
 		for i := 0; i < 50; i++ {
