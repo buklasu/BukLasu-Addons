@@ -19,6 +19,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -26,7 +27,7 @@ import (
 
 const (
 	storeRepo   = "buklasu/BukLasu-Addons"
-	privateRepo = "buklasu/BukLasu-Private" // read with the user's own key, sent nowhere else
+	privateRepo = "buklasu/BukLasu-Private" // read with the user's own key, which goes to api.github.com only
 	appName     = "BukLasuAddons"
 	cacheFor    = 90 * time.Second
 	maxZip      = 300 << 20
@@ -238,7 +239,11 @@ func (a *App) get(url, accept, key string) (*http.Response, error) {
 	case res.StatusCode == 401:
 		return nil, errors.New("GitHub nie przyjął klucza")
 	case (res.StatusCode == 403 || res.StatusCode == 429) && res.Header.Get("X-RateLimit-Remaining") == "0":
-		return nil, errors.New("GitHub na chwilę ograniczył sprawdzanie. Spróbuj później, najdalej za godzinę")
+		when := "najdalej za godzinę"
+		if n, err := strconv.ParseInt(res.Header.Get("X-RateLimit-Reset"), 10, 64); err == nil {
+			when = "po " + time.Unix(n+60, 0).Format("15:04")
+		}
+		return nil, errors.New("GitHub na chwilę ograniczył sprawdzanie. Spróbuj " + when)
 	case res.StatusCode == 404 && key != "":
 		return nil, errors.New("Ten klucz nie widzi prywatnych addonów")
 	}
@@ -252,6 +257,16 @@ func (a *App) getJSON(url, accept, key string, out any) error {
 	}
 	defer res.Body.Close()
 	return json.NewDecoder(io.LimitReader(res.Body, 20<<20)).Decode(out)
+}
+
+// getPublic asks with the user's key when there is one: GitHub then allows 5000
+// questions an hour instead of 60 for everybody behind the same address.
+func (a *App) getPublic(url, key string, out any) error {
+	const accept = "application/vnd.github+json"
+	if key != "" && a.getJSON(url, accept, key, out) == nil {
+		return nil
+	}
+	return a.getJSON(url, accept, "", out)
 }
 
 type catalog struct{ Addons []Addon }
@@ -286,9 +301,6 @@ func notesOf(body string) []string {
 }
 
 func (a *App) loadReleases(x Addon, key string) ([]Release, error) {
-	if !x.Private {
-		key = ""
-	}
 	var raw []struct {
 		Tag    string `json:"tag_name"`
 		Date   string `json:"published_at"`
@@ -300,7 +312,14 @@ func (a *App) loadReleases(x Addon, key string) ([]Release, error) {
 			Web  string `json:"browser_download_url"`
 		} `json:"assets"`
 	}
-	if err := a.getJSON(apiBase+"/repos/"+x.Repo+"/releases?per_page=50", "application/vnd.github+json", key, &raw); err != nil {
+	url := apiBase + "/repos/" + x.Repo + "/releases?per_page=50"
+	var err error
+	if x.Private {
+		err = a.getJSON(url, "application/vnd.github+json", key, &raw)
+	} else {
+		err = a.getPublic(url, key, &raw)
+	}
+	if err != nil {
 		return nil, err
 	}
 	var out []Release
@@ -355,7 +374,7 @@ func (a *App) check(force bool) {
 			found[x.ID] = r
 		}()
 	}
-	selfErr := a.checkLauncher()
+	selfErr := a.checkLauncher(key)
 	wg.Wait()
 	if failed == nil {
 		failed = selfErr

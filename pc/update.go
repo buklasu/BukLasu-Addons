@@ -61,7 +61,7 @@ func newer(a, b string) bool {
 }
 
 // checkLauncher looks for a newer launcher. Call it without the lock.
-func (a *App) checkLauncher() error {
+func (a *App) checkLauncher(key string) error {
 	var raw []struct {
 		Tag    string `json:"tag_name"`
 		Draft  bool   `json:"draft"`
@@ -72,7 +72,7 @@ func (a *App) checkLauncher() error {
 			Digest string `json:"digest"`
 		} `json:"assets"`
 	}
-	if err := a.getJSON(apiBase+"/repos/"+storeRepo+"/releases?per_page=100", "application/vnd.github+json", "", &raw); err != nil {
+	if err := a.getPublic(apiBase+"/repos/"+storeRepo+"/releases?per_page=100", key, &raw); err != nil {
 		return err
 	}
 	found := Launcher{Version: version}
