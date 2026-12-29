@@ -131,6 +131,34 @@ end
 ---------------------------------------------------------------
 -- The EllesmereUI profile
 ---------------------------------------------------------------
+-- Before the map is built. EllesmereUI shows only the buttons on its list beside the
+-- map and puts the rest in a group, which the Deck hides. A button the player grouped
+-- himself is stored as false and stays so.
+local BUTTON = "LibDBIcon10_BukLasuSetup"
+function ns.TidyProfiles()
+	local store = EllesmereUIDB
+	for name, profile in pairs(type(store) == "table" and type(store.profiles) == "table" and store.profiles or {}) do
+		local addons = type(profile) == "table" and profile.addons
+		if type(addons) == "table" and (name == "BukLasu" or name:sub(1, 10) == "BukLasu - ") then
+			local map = type(addons.EllesmereUIMinimap) == "table" and addons.EllesmereUIMinimap.minimap
+			if type(map) == "table" then
+				if type(map.ungroupedButtons) ~= "table" then map.ungroupedButtons = {} end
+				if map.ungroupedButtons[BUTTON] == nil then map.ungroupedButtons[BUTTON] = 6 end
+			end
+			-- On the Deck Console Port has the bars; EllesmereUI's are all off but this one,
+			-- which a mage never sees. Once only, it can be put back on.
+			if ns.deck and not ns.db.stance then
+				local bars = type(addons.EllesmereUIActionBars) == "table" and addons.EllesmereUIActionBars.bars
+				if type(bars) == "table" then
+					if type(bars.StanceBar) ~= "table" then bars.StanceBar = {} end
+					bars.StanceBar.barVisibility, bars.StanceBar.alwaysHidden = "never", true
+				end
+			end
+		end
+	end
+	if ns.deck then ns.db.stance = true end
+end
+
 local EUI = EllesmereUI
 if not (EUI and EUI.PreSeedSpecProfile and EUI.CharEntry) then return end
 

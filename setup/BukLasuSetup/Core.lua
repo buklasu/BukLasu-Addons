@@ -141,6 +141,7 @@ local function remember()
 		if not ruled(name) then main.addons[name] = isOn(name) end
 	end)
 	for _, name in ipairs(CVARS) do main.cvars[name] = C_CVar.GetCVar(name) end
+	main.version = C_AddOns.GetAddOnMetadata(ADDON, "Version")
 	main.channel = (GetChannelName(CHANNEL) or 0) > 0
 	db.main = main
 	ns.RememberCopies(main)
@@ -284,6 +285,7 @@ frame:SetScript("OnEvent", function(self, event, name)
 			char.sign, char.layoutDone = nil, nil
 			ns.db, ns.char = db, char
 			ns.LoadTables()
+			ns.TidyProfiles()
 		elseif db then
 			ns.TablesOf(name)
 		end
