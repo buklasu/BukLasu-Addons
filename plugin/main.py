@@ -31,13 +31,18 @@ except ImportError:  # lets the backend run outside Decky for testing
 STORE_REPO = "buklasu/BukLasu-Addons"
 CATALOG_URL = "https://raw.githubusercontent.com/" + STORE_REPO + "/main/catalog.json"
 # Private addons: this repo holds its own catalog.json and the releases. It is read
-# with the token the user saves on the Deck; the token is sent nowhere else.
+# with the token the user saves on the Deck. The token goes to api.github.com only: to this
+# repo, and to the lists of versions of BukLasu's public repos, because GitHub allows
+# 60 questions an hour without a token and 5000 with one.
 PRIVATE_REPO = "buklasu/BukLasu-Private"
 PRIVATE_API = "https://api.github.com/repos/" + PRIVATE_REPO
 PRIVATE_UPLOADS = "https://uploads.github.com/repos/" + PRIVATE_REPO
+PUBLIC_API = "https://api.github.com/repos/buklasu/"
 USER_AGENT = "BukLasu-Addons-Decky"
 CACHE_SECONDS = 90
 _cache = {}
+_limited = {}  # "key" or "open": when GitHub answers again
+_stale = {}  # what is shown from the last good check: its time and why
 
 
 # ---------------------------------------------------------------------------
@@ -57,6 +62,61 @@ def _http_get(url, accept="application/vnd.github+json", timeout=30):
         return resp.read()
 
 
+class RateLimited(RuntimeError):
+    def __init__(self, until):
+        super().__init__("GitHub na chwilę ograniczył sprawdzanie. Spróbuj po " +
+                         time.strftime("%H:%M", time.localtime(until + 60)))
+
+
+def _limit_end(e):
+    """When GitHub answers again, if this error is its limit of questions; else None."""
+    if e.code not in (403, 429):
+        return None
+    try:
+        if e.headers.get("Retry-After"):
+            return time.time() + int(e.headers["Retry-After"])
+        if e.headers.get("X-RateLimit-Remaining") == "0":
+            return int(e.headers["X-RateLimit-Reset"])
+    except (KeyError, ValueError):
+        pass
+    if e.code == 429 or "rate limit" in str(e.reason).lower():
+        return time.time() + 600
+    return None
+
+
+def _ask(who, open_url):
+    """Nobody asks again before the limit ends."""
+    if _limited.get(who, 0) > time.time():
+        raise RateLimited(_limited[who])
+    try:
+        return open_url()
+    except urllib.error.HTTPError as e:
+        until = _limit_end(e)
+        if until is None:
+            raise
+        _limited[who] = until
+        raise RateLimited(until) from None
+
+
+def _public_api_get(url):
+    """A public repo's API: with the saved token when there is one, else without."""
+    token = _load_settings().get("private_token")
+    if token and url.lower().startswith(PUBLIC_API):
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"})
+        req.add_unredirected_header("Authorization", "Bearer " + token)
+
+        def read():
+            with urllib.request.urlopen(req, timeout=30, context=_ssl_context()) as resp:
+                return resp.read()
+        try:
+            return _ask("key", read)
+        except urllib.error.HTTPError as e:
+            if e.code not in (401, 403, 404):
+                raise
+            decky.logger.warning("The token does not work for %s (%s), asking without it", url, e.code)
+    return _ask("open", lambda: _http_get(url))
+
+
 def _private_get(url, accept="application/vnd.github+json", timeout=30, token=None, data=None, ctype=None,
                  size=None):
     """Call the private repo's API with the saved token (POST when data is given)."""
@@ -72,9 +132,12 @@ def _private_get(url, accept="application/vnd.github+json", timeout=30, token=No
             req.add_header("Content-Length", str(size))
     # Unredirected: downloads redirect to another host, which must not get the token.
     req.add_unredirected_header("Authorization", "Bearer " + token)
-    try:
+
+    def read():
         with urllib.request.urlopen(req, timeout=timeout, context=_ssl_context()) as resp:
             return resp.read()
+    try:
+        return _ask("key", read)
     except urllib.error.HTTPError as e:
         if e.code == 401:
             raise RuntimeError("Klucz jest zły albo wygasł") from None
@@ -96,6 +159,33 @@ def _cached(key, fn):
     value = fn()
     _cache[key] = (time.time(), value)
     return value
+
+
+def _remembered(key, fn):
+    """Like _cached, and when GitHub does not answer: what it said the last time."""
+    def fetch():
+        path = os.path.join(_runtime("last"), re.sub(r"[^A-Za-z0-9-]", "_", key) + ".json")
+        try:
+            value = fn()
+        except Exception as e:
+            try:
+                with open(path, encoding="utf-8") as f:
+                    last = json.load(f)
+                value = last["value"]
+                _stale[key] = {"time": last["time"], "why": str(e)}
+            except (OSError, ValueError, KeyError, TypeError):
+                raise e from None
+            decky.logger.warning("%s: showing the last known answer: %s", key, e)
+            return value
+        _stale.pop(key, None)
+        try:
+            with open(path + ".tmp", "w", encoding="utf-8") as f:
+                json.dump({"time": time.time(), "value": value}, f)
+            os.replace(path + ".tmp", path)
+        except OSError as e:
+            decky.logger.warning("Could not remember %s: %s", key, e)
+        return value
+    return _cached(key, fetch)
 
 
 def _settings_path():
@@ -152,7 +242,7 @@ def load_private_catalog():
         data = json.loads(_private_get(PRIVATE_API + "/contents/catalog.json",
                                        accept="application/vnd.github.raw+json"))
         return [dict(a, repo=PRIVATE_REPO, private=True) for a in data["addons"]]
-    return _cached("private-catalog", fetch)
+    return _remembered("private-catalog", fetch)
 
 
 def set_private_token(token):
@@ -169,6 +259,7 @@ def set_private_token(token):
         settings.pop("private_token", None)
     _save_settings(settings)
     _cache.clear()
+    _limited.clear()
     return {"ok": True}
 
 
@@ -284,7 +375,7 @@ def list_releases(addon):
         if addon.get("private"):
             data = json.loads(_private_get(PRIVATE_API + "/releases?per_page=50"))
         else:
-            data = json.loads(_http_get("https://api.github.com/repos/" + addon["repo"] + "/releases?per_page=50"))
+            data = json.loads(_public_api_get("https://api.github.com/repos/" + addon["repo"] + "/releases?per_page=50"))
         out = []
         for rel in data:
             if rel.get("draft"):
@@ -304,7 +395,7 @@ def list_releases(addon):
                 "notes": RESTART_RE.sub("", body).strip(),
             })
         return out
-    return _cached("releases:" + addon["id"], fetch)
+    return _remembered("releases:" + addon["id"], fetch)
 
 
 def _restart_between(releases, installed_tag, target_tag):
@@ -689,7 +780,7 @@ def store_update():
         current = None
     newer = None
     try:
-        latest = _cached("store-latest", lambda: json.loads(_http_get(
+        latest = _remembered("store-latest", lambda: json.loads(_public_api_get(
             "https://api.github.com/repos/" + STORE_REPO + "/releases/latest"))["tag_name"])
         if current and _version_tuple(latest) > _version_tuple(current):
             newer = ".".join(map(str, _version_tuple(latest)))
@@ -704,7 +795,7 @@ def overview(force=False):
     addons_dir = get_addons_dir()
     settings = _load_settings()
     result = {"addons_dir": addons_dir, "flavor": _flavor_of(addons_dir), "addons": [], "error": None,
-              "has_token": bool(settings.get("private_token")), "private_error": None}
+              "has_token": bool(settings.get("private_token")), "private_error": None, "notice": None}
     result["store_version"], result["store_update"] = store_update()
     try:
         catalog = list(load_public_catalog())
@@ -731,9 +822,14 @@ def overview(force=False):
             "update_available": False,
             "update_needs_restart": False,
             "error": None,
+            "checked": None,
         }
         try:
             releases = list_releases(addon)
+            old = _stale.get("releases:" + addon["id"])
+            if old:
+                item["checked"] = time.strftime("%d.%m %H:%M", time.localtime(old["time"]))
+                result["notice"] = old["why"]
             if releases:
                 item["latest_tag"] = releases[0]["tag"]
                 item["update_available"] = installed and item["installed_tag"] != releases[0]["tag"]
@@ -741,7 +837,7 @@ def overview(force=False):
                     item["update_needs_restart"] = item["installed_tag"] is None or \
                         _restart_between(releases, item["installed_tag"], releases[0]["tag"])
         except Exception as e:
-            item["error"] = "Brak połączenia z GitHubem: " + str(e)
+            item["error"] = str(e) if isinstance(e, RateLimited) else "Brak połączenia z GitHubem: " + str(e)
         result["addons"].append(item)
     return result
 

@@ -25,6 +25,7 @@ type Addon = {
   latest_tag: string | null;
   update_available: boolean;
   update_needs_restart: boolean;
+  checked: string | null;
   error: string | null;
 };
 
@@ -35,6 +36,7 @@ type Overview = {
   error: string | null;
   has_token: boolean;
   private_error: string | null;
+  notice: string | null;
   store_version: string | null;
   store_update: string | null;
 };
@@ -281,8 +283,9 @@ function shortName(a: Addon) {
 function status(a: Addon) {
   if (a.error) return a.error;
   if (!a.installed) return "Niezainstalowany";
-  if (a.update_available) return "⬆ Jest nowa wersja";
-  return "✓ Aktualny";
+  const when = a.checked ? ` (stan z ${a.checked})` : "";
+  if (a.update_available) return "⬆ Jest nowa wersja" + when;
+  return "✓ Aktualny" + when;
 }
 
 function afterUpdate(a: Addon) {
@@ -450,6 +453,13 @@ function Content() {
         <PanelSection>
           <PanelSectionRow>
             <Field description={problem} />
+          </PanelSectionRow>
+        </PanelSection>
+      )}
+      {data?.notice && !problem && (
+        <PanelSection>
+          <PanelSectionRow>
+            <Field description={`${data.notice}. Pokazuję ostatnią znaną listę.`} />
           </PanelSectionRow>
         </PanelSection>
       )}
