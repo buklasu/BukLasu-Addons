@@ -153,7 +153,7 @@ local function askReload(text) ns.Ask(text, "Reload now") end
 
 -- Returns how many things changed.
 local function apply()
-	local before = { addons = {}, cvars = {}, layout = ns.LayoutName(), layoutText = ns.LayoutText() }
+	local before = { addons = {}, cvars = {}, layout = ns.LayoutName(), layoutText = ns.LayoutText(), pad = ns.PadBars() }
 	local count = 0
 	eachAddon(function(name)
 		local want = wanted(name)
@@ -180,6 +180,7 @@ local function apply()
 		if ChatFrame_AddChannel then pcall(ChatFrame_AddChannel, DEFAULT_CHAT_FRAME, CHANNEL) end
 	end
 	if ns.ApplyLayout(db.main.layout) then count = count + 1 end
+	if ns.GivePadBars(db.main.pad) then count = count + 1 end
 	char.done, char.off = true, nil
 	char.before = before
 	note()
@@ -207,6 +208,7 @@ function ns.Undo()
 		C_AddOns.SaveAddOns()
 		for name, value in pairs(b.cvars) do pcall(C_CVar.SetCVar, name, value) end
 		ns.RestoreLayout(b.layout, b.layoutText)
+		ns.GivePadBars(b.pad)
 	end
 	char.before, char.done = nil, true
 	char.todo = char.copiesBefore and "undo" or nil
@@ -252,8 +254,10 @@ local function atLogin()
 		if apply() > 0 then
 			return askReload("This character starts like " .. (db.main.name or "the main one") .. ". From now on it keeps its own settings.")
 		end
-	elseif ns.OwnLayout() then
-		return askReload("The window layout of this character is ready.")
+	else
+		local layout = ns.OwnLayout()
+		local bars = not char.pad and ns.GivePadBars(db.main.pad)
+		if layout or bars then return askReload("The window layout of this character is ready.") end
 	end
 	note()
 	if back > 0 then askReload("Another character had switched some addons here. They are back.") end

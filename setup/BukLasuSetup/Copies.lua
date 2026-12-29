@@ -84,8 +84,48 @@ end
 function ns.RememberCopies(main)
 	main.tables = main.tables or {}
 	for name, saved in pairs(current()) do main.tables[name] = saved end
+	main.pad = ns.PadBars() or main.pad
 	local EUI = EllesmereUI
 	if EUI and EUI.GetActiveProfileName then main.profile = EUI.GetActiveProfileName() end
+end
+
+---------------------------------------------------------------
+-- Console Port's bars: kept for each character by Console Port itself, so they are
+-- copied once. Only their look and places, not the spells on them.
+---------------------------------------------------------------
+local BARS, PARTS = "ConsolePortEdited_Bar", { "ConsolePort_BarLayout", "ConsolePort_BarDB" }
+
+local function same(a, b)
+	if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+	for k, v in pairs(a) do if not same(v, b[k]) then return false end end
+	for k in pairs(b) do if a[k] == nil then return false end end
+	return true
+end
+
+function ns.PadBars()
+	if not C_AddOns.IsAddOnLoaded(BARS) then return end
+	local out = {}
+	for _, name in ipairs(PARTS) do
+		if type(_G[name]) == "table" then out[name] = ns.Copy(_G[name]) end
+	end
+	return out
+end
+
+-- Returns true when something changed; it shows after a reload.
+function ns.GivePadBars(bars)
+	if not bars or not C_AddOns.IsAddOnLoaded(BARS) then return false end
+	ns.char.pad = true
+	local changed = false
+	for _, name in ipairs(PARTS) do
+		local live, new = _G[name], bars[name]
+		if new and not same(live, new) then
+			changed = true
+			if type(live) ~= "table" then live = {} _G[name] = live end
+			for k in pairs(live) do live[k] = nil end   -- Console Port holds on to this very table
+			for k, v in pairs(new) do live[k] = ns.Copy(v) end
+		end
+	end
+	return changed
 end
 
 ---------------------------------------------------------------
