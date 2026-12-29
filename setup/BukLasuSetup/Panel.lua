@@ -34,8 +34,10 @@ local function label(parent, font, text, x, y, color)
 	return f
 end
 
+local made = 0   -- the pad presses buttons by name
 local function button(parent, text, width, click)
-	local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+	made = made + 1
+	local b = CreateFrame("Button", "BukLasuSetupButton" .. made, parent, "UIPanelButtonTemplate")
 	b:SetSize(width, 26)
 	b:SetText(text)
 	b:SetScript("OnClick", click)
@@ -55,8 +57,6 @@ local function window(name, width, height, strata)
 	f:SetScript("OnDragStop", f.StopMovingOrSizing)
 	f:Hide()
 	ns.Dress(f, 0.5)
-	-- On the Deck the pad's cursor has to know the window.
-	if ConsolePort and ConsolePort.AddInterfaceCursorFrame then pcall(ConsolePort.AddInterfaceCursorFrame, ConsolePort, name) end
 	return f
 end
 
@@ -81,10 +81,9 @@ function ns.Ask(text, yes, before)
 			if first and not InCombatLockdown() then first() end
 		end)
 		ask.yes:SetPoint("BOTTOMRIGHT", ask, "BOTTOM", -6, 24)
-		-- The pad's cancel button (B) presses a window's CloseButton.
 		ask.CloseButton = button(ask, "Later", 160, function() if not InCombatLockdown() then ask:Hide() end end)
 		ask.CloseButton:SetPoint("BOTTOMLEFT", ask, "BOTTOM", 6, 24)
-		tinsert(UISpecialFrames, "BukLasuSetupAsk")   -- closes with Escape
+		ns.UsePad(ask, function() return { ask.yes, ask.CloseButton } end)
 		-- A window with a secure button cannot be touched in combat: it steps aside.
 		ask:RegisterEvent("PLAYER_REGEN_DISABLED")
 		ask:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -135,7 +134,7 @@ end
 local function create()
 	panel = window("BukLasuSetupPanel", WIDTH, 500, "HIGH")
 	tinsert(UISpecialFrames, "BukLasuSetupPanel")   -- closes with Escape
-	panel.CloseButton = CreateFrame("Button", nil, panel, "UIPanelCloseButton")
+	panel.CloseButton = CreateFrame("Button", "BukLasuSetupPanelCloseButton", panel, "UIPanelCloseButton")
 	panel.CloseButton:SetPoint("TOPRIGHT", -10, -10)
 	local icon = panel:CreateTexture(nil, "ARTWORK")
 	icon:SetTexture(ICON)
@@ -173,13 +172,19 @@ local function create()
 		label(row, "GameFontNormalLarge", a[1], 10, -8, ns.GOLD)
 		label(row, "GameFontHighlightSmall", a[2], 10, -31)
 		row.find = a[3]
-		button(row, "Open settings", 130, function()
+		row.button = button(row, "Open settings", 130, function()
 			panel:Hide()
 			row.open()
-		end):SetPoint("RIGHT", -8, 0)
+		end)
+		row.button:SetPoint("RIGHT", -8, 0)
 		panel.rows[i] = row
 	end
 	panel:SetScript("OnShow", refresh)
+	ns.UsePad(panel, function()
+		local list = { panel.copy, panel.undo, panel.make }
+		for _, row in ipairs(panel.rows) do list[#list + 1] = row.button end
+		return list
+	end)
 end
 
 function ns.TogglePanel()
