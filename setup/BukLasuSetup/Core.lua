@@ -149,7 +149,7 @@ end
 ---------------------------------------------------------------
 -- Copying it here
 ---------------------------------------------------------------
-local function askReload(text) ns.Ask(text, "Reload now", ReloadUI) end
+local function askReload(text) ns.Ask(text, "Reload now") end
 
 -- Returns how many things changed.
 local function apply()
@@ -186,13 +186,12 @@ local function apply()
 	return count
 end
 
--- The panel's buttons. Each is a click, so the reload may follow at once.
+-- These two run on the question's button, which reloads right after them.
 function ns.CopyFromMain()
 	if InCombatLockdown() then return ns.Say("wait until combat ends") end
 	if not db.main or ns.IsMain() then return end
 	apply()
 	char.todo = "copy"
-	ReloadUI()
 end
 
 function ns.CanUndo() return char.before ~= nil or char.copiesBefore ~= nil end
@@ -212,7 +211,6 @@ function ns.Undo()
 	char.before, char.done = nil, true
 	char.todo = char.copiesBefore and "undo" or nil
 	note()
-	ReloadUI()
 end
 
 function ns.MakeMain()

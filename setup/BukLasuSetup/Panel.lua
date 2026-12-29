@@ -55,21 +55,48 @@ local function window(name, width, height, strata)
 	f:SetScript("OnDragStop", f.StopMovingOrSizing)
 	f:Hide()
 	ns.Dress(f, 0.5)
+	-- On the Deck the pad's cursor has to know the window.
+	if ConsolePort and ConsolePort.AddInterfaceCursorFrame then pcall(ConsolePort.AddInterfaceCursorFrame, ConsolePort, name) end
 	return f
 end
 
+-- The yes button is a secure one that types /reload: a plain button's reload does
+-- nothing when the pad's cursor presses it. before: what to do first.
 local ask
-function ns.Ask(text, yes, onYes)
+function ns.Ask(text, yes, before)
 	if not ask then
 		ask = window("BukLasuSetupAsk", 430, 150, "FULLSCREEN_DIALOG")
 		ask.text = ask:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
 		ask.text:SetPoint("TOP", 0, -30)
 		ask.text:SetWidth(370)
-		ask.yes = button(ask, "", 160, function() ask:Hide() ask.onYes() end)
+		ask.yes = CreateFrame("Button", "BukLasuSetupAskYes", ask, "SecureActionButtonTemplate, UIPanelButtonTemplate")
+		ask.yes:SetSize(160, 26)
+		ask.yes:SetAttribute("type", "macro")
+		ask.yes:SetAttribute("macrotext", "/reload")
+		ask.yes:SetAttribute("useOnKeyDown", false)
+		ask.yes:RegisterForClicks("AnyUp")
+		ask.yes:SetScript("PreClick", function()
+			local first = ask.before
+			ask.before = nil
+			if first and not InCombatLockdown() then first() end
+		end)
 		ask.yes:SetPoint("BOTTOMRIGHT", ask, "BOTTOM", -6, 24)
-		button(ask, "Later", 160, function() ask:Hide() end):SetPoint("BOTTOMLEFT", ask, "BOTTOM", 6, 24)
+		button(ask, "Later", 160, function() if not InCombatLockdown() then ask:Hide() end end):SetPoint("BOTTOMLEFT", ask, "BOTTOM", 6, 24)
+		-- A window with a secure button cannot be touched in combat: it steps aside.
+		ask:RegisterEvent("PLAYER_REGEN_DISABLED")
+		ask:RegisterEvent("PLAYER_REGEN_ENABLED")
+		ask:SetScript("OnEvent", function(self, event)
+			if event == "PLAYER_REGEN_DISABLED" then
+				self.back = self:IsShown()
+				self:Hide()
+			elseif self.back then
+				self.back = nil
+				self:Show()
+			end
+		end)
 	end
-	ask.onYes = onYes
+	if InCombatLockdown() then return ns.Say("wait until combat ends") end
+	ask.before = before
 	ask.text:SetText(text)
 	ask.yes:SetText(yes)
 	ask:Show()
@@ -120,7 +147,9 @@ local function create()
 		ns.Ask("Replace this character's windows, interface and addon list with the main character's?", "Copy", ns.CopyFromMain)
 	end)
 	panel.copy:SetPoint("TOPLEFT", PAD + 6, -140)
-	panel.undo = button(panel, "Undo last copy", 190, ns.Undo)
+	panel.undo = button(panel, "Undo last copy", 190, function()
+		ns.Ask("Bring back what this character had before the last copy?", "Undo", ns.Undo)
+	end)
 	panel.undo:SetPoint("LEFT", panel.copy, "RIGHT", 8, 0)
 	panel.make = button(panel, "Make this the main character", 404, function()
 		ns.MakeMain()
