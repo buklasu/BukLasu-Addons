@@ -95,10 +95,12 @@ end
 ---------------------------------------------------------------
 local BARS, PARTS = "ConsolePortEdited_Bar", { "ConsolePort_BarLayout", "ConsolePort_BarDB" }
 
+-- Raw: Console Port's table answers with its default for what is not set, and then a
+-- character that never touched a setting looks the same as one that has it set.
 local function same(a, b)
 	if type(a) ~= "table" or type(b) ~= "table" then return a == b end
-	for k, v in pairs(a) do if not same(v, b[k]) then return false end end
-	for k in pairs(b) do if a[k] == nil then return false end end
+	for k, v in pairs(a) do if not same(v, rawget(b, k)) then return false end end
+	for k in pairs(b) do if rawget(a, k) == nil then return false end end
 	return true
 end
 
@@ -126,6 +128,18 @@ function ns.GivePadBars(bars)
 		end
 	end
 	return changed
+end
+
+-- Console Port's experience bar is off on the Deck, the experience is at the map. Once
+-- for each character, and not where the player has chosen himself. Shows at once.
+function ns.HidePadExp()
+	if not ns.deck or ns.char.padExp or not C_AddOns.IsAddOnLoaded(BARS) then return end
+	ns.char.padExp = true
+	local live = ConsolePort_BarDB
+	if type(live) ~= "table" or rawget(live, "enableXPBar") ~= nil then return end
+	live.enableXPBar = false
+	local bar = ConsolePortWatchbar
+	if bar and bar.ToggleXPBar then pcall(bar.ToggleXPBar, bar, false) end
 end
 
 ---------------------------------------------------------------

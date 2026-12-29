@@ -180,8 +180,10 @@ local function apply()
 		pcall(JoinPermanentChannel, CHANNEL)
 		if ChatFrame_AddChannel then pcall(ChatFrame_AddChannel, DEFAULT_CHAT_FRAME, CHANNEL) end
 	end
-	if ns.ApplyLayout(db.main.layout) then count = count + 1 end
+	if ns.ApplyLayout(db.main.layout) or ns.OwnLayout() then count = count + 1 end
 	if ns.GivePadBars(db.main.pad) then count = count + 1 end
+	ns.HidePadExp()
+	char.asked = count > 0 or nil   -- one question is enough: the next login asks nothing
 	char.done, char.off = true, nil
 	char.before = before
 	note()
@@ -243,6 +245,8 @@ end
 local function atLogin()
 	if debugging() then return end
 	local back = bringBack()
+	local asked = char.asked
+	char.asked = nil
 	if not db.main and (UnitName("player") or ""):find(MAIN_NAME) then remember() end
 	if not db.main then
 		return ns.Say("log in to your main character once, or make this one the main in the BukLasu window at the map")
@@ -256,12 +260,15 @@ local function atLogin()
 			return askReload("This character starts like " .. (db.main.name or "the main one") .. ". From now on it keeps its own settings.")
 		end
 	else
-		local layout = ns.OwnLayout()
-		local bars = not char.pad and ns.GivePadBars(db.main.pad)
-		if layout or bars then return askReload("The window layout of this character is ready.") end
+		ns.HidePadExp()
+		if not asked then
+			local layout = ns.OwnLayout()
+			local bars = not char.pad and ns.GivePadBars(db.main.pad)
+			if layout or bars then return askReload("The window layout of this character is ready.") end
+		end
 	end
 	note()
-	if back > 0 then askReload("Another character had switched some addons here. They are back.") end
+	if back > 0 and not asked then askReload("Another character had switched some addons here. They are back.") end
 end
 
 frame:RegisterEvent("ADDON_LOADED")
