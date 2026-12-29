@@ -38,6 +38,7 @@ var (
 	apiBase = "https://api.github.com"
 	rawBase = "https://raw.githubusercontent.com"
 
+	titleRe   = regexp.MustCompile(`^(?:Launcher )?v?\d+(?:\.\d+)+:\s*`)
 	restartRe = regexp.MustCompile(`<!--\s*restart:\s*(yes|no)\s*-->`)
 	keyRe     = regexp.MustCompile(`^[A-Za-z0-9_]{20,255}$`)
 	colorRe   = regexp.MustCompile(`\|c[0-9a-fA-F]{8}|\|r`)
@@ -164,7 +165,6 @@ type App struct {
 	busy     bool
 	ask      *Ask
 	answer   chan bool
-	client   *http.Client
 	self     Launcher
 	seen     string // settings.json as last read or written
 
@@ -175,7 +175,7 @@ type App struct {
 
 func newApp(data string) *App {
 	a := &App{data: data, releases: map[string][]Release{}, jobs: map[string]*job{}, waits: map[string]wait{},
-		answer: make(chan bool), client: &http.Client{Timeout: 10 * time.Minute}}
+		answer: make(chan bool)}
 	a.self.Version = version
 	a.release, a.reclaim, a.quit = func() {}, func() {}, func() {}
 	a.reload()
@@ -188,6 +188,7 @@ func newApp(data string) *App {
 	if a.set.Folder == "" || !isDir(filepath.Dir(a.set.Folder)) {
 		a.set.Folder = findAddonsDir()
 	}
+	a.recall()
 	a.recover()
 	return a
 }
@@ -232,9 +233,9 @@ func (a *App) get(url, accept, key string) (*http.Response, error) {
 	if key != "" { // Go drops this header when a download moves to another host
 		req.Header.Set("Authorization", "Bearer "+key)
 	}
-	res, err := a.client.Do(req)
+	res, err := ask(req)
 	if err != nil {
-		return nil, errors.New("Nie mam połączenia z GitHubem. Sprawdź internet")
+		return nil, err
 	}
 	if res.StatusCode == 200 {
 		return res, nil
@@ -261,15 +262,21 @@ func (a *App) getJSON(url, accept, key string, out any) error {
 		return err
 	}
 	defer res.Body.Close()
-	return json.NewDecoder(io.LimitReader(res.Body, 20<<20)).Decode(out)
+	b, err := io.ReadAll(io.LimitReader(res.Body, 20<<20))
+	if err != nil {
+		return errOffline
+	}
+	return json.Unmarshal(b, out)
 }
 
 // getPublic asks with the user's key when there is one: GitHub then allows 5000
 // questions an hour instead of 60 for everybody behind the same address.
 func (a *App) getPublic(url, key string, out any) error {
 	const accept = "application/vnd.github+json"
-	if key != "" && a.getJSON(url, accept, key, out) == nil {
-		return nil
+	if key != "" {
+		if err := a.getJSON(url, accept, key, out); err == nil || err == errOffline {
+			return err
+		}
 	}
 	return a.getJSON(url, accept, "", out)
 }
@@ -277,30 +284,47 @@ func (a *App) getPublic(url, key string, out any) error {
 type catalog struct{ Addons []Addon }
 
 func (a *App) loadCatalog(key string) ([]Addon, error) {
-	var c catalog
+	var c, p catalog
+	var err error
+	var wg sync.WaitGroup
+	if key != "" {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			err = a.getJSON(apiBase+"/repos/"+privateRepo+"/contents/catalog.json", "application/vnd.github.raw+json", key, &p)
+		}()
+	}
 	if a.getJSON(rawBase+"/"+storeRepo+"/main/catalog.json", "application/json", "", &c) != nil || len(c.Addons) == 0 {
+		c = catalog{}
 		_ = json.Unmarshal([]byte(bundledCatalog), &c)
 	}
+	wg.Wait()
 	list := c.Addons
-	if key == "" {
-		return list, nil
-	}
-	var p catalog
-	err := a.getJSON(apiBase+"/repos/"+privateRepo+"/contents/catalog.json", "application/vnd.github.raw+json", key, &p)
-	for _, x := range p.Addons {
-		x.Repo, x.Private = privateRepo, true
-		list = append(list, x)
+	if err == nil {
+		for _, x := range p.Addons {
+			x.Repo, x.Private = privateRepo, true
+			list = append(list, x)
+		}
 	}
 	return list, err
 }
 
 func notesOf(body string) []string {
-	var out []string
+	var out, plain []string
 	for _, l := range strings.Split(restartRe.ReplaceAllString(body, ""), "\n") {
 		l = strings.TrimSpace(l)
 		if strings.HasPrefix(l, "- ") || strings.HasPrefix(l, "* ") {
 			out = append(out, strings.TrimSpace(l[2:]))
+		} else if l != "" && !strings.HasPrefix(l, "#") {
+			for _, p := range strings.Split(titleRe.ReplaceAllString(l, ""), "; ") {
+				if r := []rune(strings.TrimSpace(p)); len(r) > 0 {
+					plain = append(plain, strings.ToUpper(string(r[:1]))+string(r[1:]))
+				}
+			}
 		}
+	}
+	if out == nil { // not a list, just "0.3.0: what is new"
+		return plain
 	}
 	return out
 }
@@ -365,7 +389,11 @@ func (a *App) check(force bool) {
 	var failed error
 	var wg sync.WaitGroup
 	var m sync.Mutex
-	for _, x := range list {
+	ask := list
+	if keyErr == errOffline { // no point in asking about each addon as well
+		ask, failed = nil, errOffline
+	}
+	for _, x := range ask {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -379,7 +407,10 @@ func (a *App) check(force bool) {
 			found[x.ID] = r
 		}()
 	}
-	selfErr := a.checkLauncher(key)
+	var selfErr error
+	if keyErr != errOffline {
+		selfErr = a.checkLauncher(key)
+	}
 	wg.Wait()
 	if failed == nil {
 		failed = selfErr
@@ -392,6 +423,13 @@ func (a *App) check(force bool) {
 	if keyErr != nil {
 		a.keyErr = keyErr.Error()
 	}
+	if keyErr == errOffline { // the private ones did not come this time, keep what is known
+		for _, x := range a.addons {
+			if x.Private {
+				list = append(list, x)
+			}
+		}
+	}
 	sort.SliceStable(list, func(i, j int) bool { return rank(list[i]) < rank(list[j]) })
 	a.addons = list
 	a.waits = map[string]wait{}
@@ -402,6 +440,9 @@ func (a *App) check(force bool) {
 		a.err = failed.Error()
 	} else {
 		a.checked = time.Now().Format("15:04")
+		if keyErr == nil {
+			a.keep()
+		}
 	}
 }
 

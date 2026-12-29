@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -106,4 +107,50 @@ func build(tag string) int {
 		}
 	}
 	return -1
+}
+
+// What GitHub said last time, so the window is never empty while it asks again.
+type lastTime struct {
+	Addons   []Addon              `json:"addons"`
+	Private  []string             `json:"private"`
+	Releases map[string][]Release `json:"releases"`
+}
+
+func (a *App) lastFile() string { return filepath.Join(a.data, "last.json") }
+
+func (a *App) keep() {
+	l := lastTime{Addons: a.addons, Releases: a.releases}
+	for _, x := range a.addons {
+		if x.Private {
+			l.Private = append(l.Private, x.ID)
+		}
+	}
+	_ = os.MkdirAll(a.data, 0o700)
+	_ = writeWhole(a.lastFile(), l)
+}
+
+func (a *App) recall() {
+	var l lastTime
+	if readJSON(a.lastFile(), &l) != nil || len(l.Addons) == 0 {
+		var c catalog
+		_ = json.Unmarshal([]byte(bundledCatalog), &c)
+		a.addons = c.Addons
+		sort.SliceStable(a.addons, func(i, j int) bool { return rank(a.addons[i]) < rank(a.addons[j]) })
+		return
+	}
+	for _, id := range l.Private {
+		for i := range l.Addons {
+			if l.Addons[i].ID == id {
+				l.Addons[i].Repo, l.Addons[i].Private = privateRepo, a.set.Key != ""
+			}
+		}
+	}
+	for _, x := range l.Addons {
+		if x.Repo != privateRepo || x.Private { // without the key they are not shown
+			a.addons = append(a.addons, x)
+		}
+	}
+	if l.Releases != nil {
+		a.releases = l.Releases
+	}
 }

@@ -41,6 +41,7 @@ var (
 type Launcher struct {
 	Version string  `json:"version"`
 	New     string  `json:"new"`
+	Notes   string  `json:"notes"`
 	Phase   string  `json:"phase"`
 	Pct     float64 `json:"pct"`
 	Error   string  `json:"error"`
@@ -64,6 +65,7 @@ func newer(a, b string) bool {
 func (a *App) checkLauncher(key string) error {
 	var raw []struct {
 		Tag    string `json:"tag_name"`
+		Body   string `json:"body"`
 		Draft  bool   `json:"draft"`
 		Pre    bool   `json:"prerelease"`
 		Assets []struct {
@@ -84,6 +86,7 @@ func (a *App) checkLauncher(key string) error {
 		}
 		for _, s := range r.Assets {
 			if d := digestRe.FindStringSubmatch(s.Digest); s.Name == pcAsset && d != nil {
+				found.Notes = strings.Join(notesOf(r.Body), "; ")
 				best, found.New, found.url, found.sum = m[1], m[1], s.URL, d[1]
 			}
 		}

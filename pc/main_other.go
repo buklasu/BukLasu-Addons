@@ -20,6 +20,7 @@ func main() {
 		os.Exit(3)
 	}
 	startWait, tick = 8*time.Second, time.Second
+	firstWait, secondWait, stallWait = time.Second, 2*time.Second, 2*time.Second
 	var door net.Listener
 	open := func() {
 		for i := 0; i < 50; i++ {

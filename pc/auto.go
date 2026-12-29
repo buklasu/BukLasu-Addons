@@ -23,7 +23,7 @@ func (a *App) refresh(force bool) {
 
 func (a *App) auto() {
 	s := a.state()
-	if !s.Auto || !s.AutoCheck || s.Checking || s.Busy {
+	if !s.Auto || !s.AutoCheck || s.Checking || s.Busy || s.Error == errOffline.Error() {
 		return
 	}
 	var ids []string
@@ -44,6 +44,9 @@ func (a *App) keepFresh() {
 		every := 30 * time.Minute
 		if a.set.Key != "" { // GitHub allows far more questions with a key
 			every = 10 * time.Minute
+		}
+		if a.err == errOffline.Error() {
+			every = tick
 		}
 		off := a.set.NoCheck || a.set.NoAuto || a.busy || a.checking
 		due := time.Since(a.fetched) >= every
