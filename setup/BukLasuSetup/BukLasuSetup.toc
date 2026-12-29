@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: |cff73b8ffSetup|r |cffffd100BukLasu|r
+## Notes: Gives every character the same addons, game options and window layout as the main one. /bsetup
+## Version: v0.2.0
+## Author: BukLasu
+## OptionalDeps: EllesmereUI, Offhand
+## SavedVariables: BukLasuSetupDB
+## SavedVariablesPerCharacter: BukLasuSetupCharDB
+
+Core.lua

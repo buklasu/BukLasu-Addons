@@ -26,6 +26,15 @@
       "folders": ["BukLasuWindows"],
       "match": "exact",
       "description": "Zmiana rozmiaru okien i czcionek. PC i Steam Deck."
+    },
+    {
+      "id": "buklasu-setup",
+      "name": "BukLasu Setup",
+      "repo": "buklasu/BukLasu-Addons",
+      "asset_prefix": "BukLasuSetup",
+      "folders": ["BukLasuSetup"],
+      "match": "exact",
+      "description": "Te same ustawienia na każdej postaci. PC i Steam Deck."
     }
   ]
 }

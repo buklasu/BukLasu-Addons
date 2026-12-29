@@ -8,7 +8,7 @@ on:
   push:
     branches: [main]
     # The Windows launcher has its own releases, see pc-release.yml.
-    paths-ignore: ['pc/**', '.github/workflows/pc-release.yml']
+    paths-ignore: ['pc/**', 'setup/**', '.github/workflows/pc-release.yml', '.github/workflows/setup-release.yml']
   workflow_dispatch:
 
 permissions:
