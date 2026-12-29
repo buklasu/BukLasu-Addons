@@ -45,7 +45,7 @@ end
 local function window(name, width, height, strata)
 	local f = CreateFrame("Frame", name, UIParent)
 	f:SetSize(width, height)
-	f:SetPoint("CENTER", 0, 60)
+	f:SetPoint("CENTER")
 	f:SetFrameStrata(strata)
 	f:EnableMouse(true)
 	f:SetMovable(true)
@@ -81,7 +81,10 @@ function ns.Ask(text, yes, before)
 			if first and not InCombatLockdown() then first() end
 		end)
 		ask.yes:SetPoint("BOTTOMRIGHT", ask, "BOTTOM", -6, 24)
-		button(ask, "Later", 160, function() if not InCombatLockdown() then ask:Hide() end end):SetPoint("BOTTOMLEFT", ask, "BOTTOM", 6, 24)
+		-- The pad's cancel button (B) presses a window's CloseButton.
+		ask.CloseButton = button(ask, "Later", 160, function() if not InCombatLockdown() then ask:Hide() end end)
+		ask.CloseButton:SetPoint("BOTTOMLEFT", ask, "BOTTOM", 6, 24)
+		tinsert(UISpecialFrames, "BukLasuSetupAsk")   -- closes with Escape
 		-- A window with a secure button cannot be touched in combat: it steps aside.
 		ask:RegisterEvent("PLAYER_REGEN_DISABLED")
 		ask:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -99,6 +102,8 @@ function ns.Ask(text, yes, before)
 	ask.before = before
 	ask.text:SetText(text)
 	ask.yes:SetText(yes)
+	ask:ClearAllPoints()
+	ask:SetPoint("CENTER")
 	ask:Show()
 end
 
@@ -130,7 +135,8 @@ end
 local function create()
 	panel = window("BukLasuSetupPanel", WIDTH, 500, "HIGH")
 	tinsert(UISpecialFrames, "BukLasuSetupPanel")   -- closes with Escape
-	CreateFrame("Button", nil, panel, "UIPanelCloseButton"):SetPoint("TOPRIGHT", -10, -10)
+	panel.CloseButton = CreateFrame("Button", nil, panel, "UIPanelCloseButton")
+	panel.CloseButton:SetPoint("TOPRIGHT", -10, -10)
 	local icon = panel:CreateTexture(nil, "ARTWORK")
 	icon:SetTexture(ICON)
 	icon:SetSize(36, 36)
