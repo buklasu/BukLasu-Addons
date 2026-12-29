@@ -1,10 +1,19 @@
 ## Interface: 16001
 ## Title: |cff73b8ffSetup|r |cffffd100BukLasu|r
-## Notes: Gives every character the same addons, game options and window layout as the main one. /bsetup
-## Version: v0.2.1
+## Notes: One button at the map for all of BukLasu's addons. A new character starts with the main one's windows, interface and addons, then keeps its own.
+## Version: v0.3.0
 ## Author: BukLasu
-## OptionalDeps: EllesmereUI, Offhand
+## IconTexture: Interface\AddOns\BukLasuSetup\media\icon
+## OptionalDeps: EllesmereUI
 ## SavedVariables: BukLasuSetupDB
 ## SavedVariablesPerCharacter: BukLasuSetupCharDB
 
+Libs\LibStub.lua
+Libs\CallbackHandler-1.0.lua
+Libs\LibDataBroker-1.1.lua
+Libs\LibDBIcon-1.0.lua
+Style.lua
 Core.lua
+Copies.lua
+Layout.lua
+Panel.lua

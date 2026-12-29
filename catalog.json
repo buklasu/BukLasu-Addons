@@ -34,7 +34,7 @@
       "asset_prefix": "BukLasuSetup",
       "folders": ["BukLasuSetup"],
       "match": "exact",
-      "description": "Te same ustawienia na każdej postaci. PC i Steam Deck."
+      "description": "Ustawienia addonów w jednym oknie i gotowy start nowej postaci. PC i Steam Deck."
     }
   ]
 }

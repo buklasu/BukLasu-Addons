@@ -1,14 +1,10 @@
--- One character is the main one. Its addon list, game options and Edit Mode
--- layout are remembered, and every other character gets them once, at login.
+-- One character is the main one. Every other character starts once with a copy of
+-- its addon list, game options, windows and interface, and is on its own from then on.
 -- Skills, action bar contents, key bindings and macros are never touched.
-local ADDON = ...
+local ADDON, ns = ...
 
 local MAIN_NAME = "^Taxiportal"   -- picked by itself the first time
--- The game can share Edit Mode layouts between computers, so the PC and the
--- Steam Deck each have their own name, and their own memory in the settings.
-local LAYOUTS = { pc = "BukLasu", deck = "BukLasu Deck" }
 local MAX_LEVEL = 60
-local MAX_ACCOUNT_LAYOUTS = 5
 
 -- Addons that only make sense for some classes.
 local ONLY = {
@@ -20,7 +16,7 @@ local ONLY = {
 	UltimateCombat = { ROGUE = true },
 	PoisonUp_Forever = { ROGUE = true },
 }
--- Off even for their own class, unless switched on by hand.
+-- Off even for their own class, unless the main character has them on.
 local FOLLOW_MAIN = { HazuulsForeverPortalService = true }
 -- Modules named after a class: the own one on, the others off.
 local MODULES = { "^AllClassPlan_(%u%l+)$", "^GearQuestForever_(%u+)$" }
@@ -39,9 +35,16 @@ local CVARS = {
 }
 local CHANNEL = "world"
 
-local db, char, me, class, LAYOUT, OTHER_LAYOUT
+local db, char, me, class
 
-local function say(text) print("|cffffd100BukLasu Setup:|r " .. text) end
+function ns.Say(text) print("|cffffd100BukLasu:|r " .. text) end
+
+function ns.Copy(t)
+	if type(t) ~= "table" then return t end
+	local out = {}
+	for k, v in pairs(t) do out[k] = ns.Copy(v) end
+	return out
+end
 
 -- ConsolePort is only installed on the Deck.
 local function onDeck()
@@ -51,6 +54,11 @@ local function onDeck()
 	return false
 end
 
+function ns.IsMain() return db.main ~= nil and db.main.guid == me end
+
+---------------------------------------------------------------
+-- The addon list
+---------------------------------------------------------------
 local function isOn(name) return C_AddOns.GetAddOnEnableState(name, me) > 0 end
 
 local function turn(name, on)
@@ -87,25 +95,33 @@ local function eachAddon(fn)
 	end
 end
 
-local function ownClassAddon(name)
-	return moduleClass(name) == class or (ONLY[name] and ONLY[name][class]) or false
+-- EllesmereUI's debug mode switches everything else off for a while.
+local function debugging()
+	local t = type(EllesmereUIDB) == "table" and EllesmereUIDB.debugAddOns
+	return type(t) == "table" and t[me] ~= nil
 end
 
 -- A character without its own entry for an addon follows the others: switching
--- PortalShop off on one of them switched it off on the mage too. So every
--- character keeps a note of its class addons, and gets back the ones it lost.
-local function noteOwn()
+-- PortalShop off on one of them switched it off on the mage too. So the addons a
+-- copy has switched are numbered, and a character that has not seen the newest
+-- number yet gets back what it had.
+local function note()
 	char.own = {}
-	eachAddon(function(name)
-		if ownClassAddon(name) then char.own[name] = isOn(name) end
-	end)
+	eachAddon(function(name) char.own[name] = isOn(name) end)
+	char.seen = db.touch.n
+end
+
+local function touched(names)
+	db.touch.n = db.touch.n + 1
+	for name in pairs(names) do db.touch.names[name] = db.touch.n end
 end
 
 local function bringBack()
 	local count = 0
-	for name, on in pairs(char.own or {}) do
-		if on and C_AddOns.DoesAddOnExist(name) and not isOn(name) then
-			turn(name, true)
+	for name, n in pairs(db.touch.names) do
+		local had = char.own and char.own[name]
+		if had ~= nil and n > (char.seen or 0) and C_AddOns.DoesAddOnExist(name) and isOn(name) ~= had then
+			turn(name, had)
 			count = count + 1
 		end
 	end
@@ -113,167 +129,104 @@ local function bringBack()
 	return count
 end
 
--- EllesmereUI's debug mode switches everything else off for a while.
-local function debugging()
-	local t = type(EllesmereUIDB) == "table" and EllesmereUIDB.debugAddOns
-	return type(t) == "table" and t[me] ~= nil
-end
-
-local function sign(main)
-	local keys, out = {}, {}
-	for name, on in pairs(main.addons) do keys[#keys + 1] = "a:" .. name .. "=" .. tostring(on) end
-	for name, value in pairs(main.cvars) do keys[#keys + 1] = "c:" .. name .. "=" .. value end
-	table.sort(keys)
-	for i, k in ipairs(keys) do out[i] = k end
-	return table.concat(out, ";")
-end
-
+---------------------------------------------------------------
+-- What the main character has
+---------------------------------------------------------------
 local function remember()
 	if debugging() then return end
 	local main = db.main or {}
 	main.guid, main.name = me, UnitName("player")
-	main.addons, main.cvars = {}, {}
+	main.addons, main.cvars, main.sign = {}, {}, nil
 	eachAddon(function(name)
 		if not ruled(name) then main.addons[name] = isOn(name) end
 	end)
 	for _, name in ipairs(CVARS) do main.cvars[name] = C_CVar.GetCVar(name) end
 	main.channel = (GetChannelName(CHANNEL) or 0) > 0
 	db.main = main
-	main.sign = sign(main)
+	ns.RememberCopies(main)
 end
 
-local function rememberLayout()
-	if not (EllesmereUI and EllesmereUI.EditModeLayoutsForSave and C_EditMode.ConvertLayoutInfoToString) then return end
-	local info, presets = EllesmereUI.EditModeLayoutsForSave()
-	local active = info and info.layouts[info.activeLayout]
-	if not active or info.activeLayout <= presets or active.layoutName == OTHER_LAYOUT then return end
-	local ok, text = pcall(C_EditMode.ConvertLayoutInfoToString, active)
-	if ok and type(text) == "string" and text ~= "" then db.main.layout = text end
-end
+---------------------------------------------------------------
+-- Copying it here
+---------------------------------------------------------------
+local function askReload(text) ns.Ask(text, "Reload now", ReloadUI) end
 
-local function activeLayoutName()
-	local info = EllesmereUI and EllesmereUI.EditModeLayoutsForSave and EllesmereUI.EditModeLayoutsForSave()
-	local active = info and info.layouts[info.activeLayout]
-	return active and active.layoutName
-end
-
-local function applyLayout()
-	if not db.main.layout or not (EllesmereUI and EllesmereUI.ApplyPresetEditMode) then return end
-	local info, presets = EllesmereUI.EditModeLayoutsForSave()
-	if not info then return end
-	local count, has = 0, false
-	for i = presets + 1, #info.layouts do
-		local l = info.layouts[i]
-		if l.layoutType == Enum.EditModeLayoutType.Account then
-			count = count + 1
-			has = has or l.layoutName == LAYOUT
-		end
-	end
-	if count >= MAX_ACCOUNT_LAYOUTS and not has then
-		say("no room for the window layout: delete one account layout in Edit Mode, then type /bsetup apply")
-		return
-	end
-	local ok, done = pcall(EllesmereUI.ApplyPresetEditMode, db.main.layout, LAYOUT)
-	return ok and done
-end
-
--- The other device's layout came along with the character: back to this one's.
-local function ownLayout()
-	if not char.layoutDone or activeLayoutName() ~= OTHER_LAYOUT then return end
-	local info = EllesmereUI.EditModeLayoutsForSave()
-	for i, l in ipairs(info.layouts) do
-		if l.layoutName == LAYOUT then return (pcall(C_EditMode.SetActiveLayout, i)) end
-	end
-	return applyLayout()
-end
-
-local box
-local function askReload(text)
-	if not box then
-		box = CreateFrame("Frame", "BukLasuSetupBox", UIParent, "BackdropTemplate")
-		box:SetSize(420, 130)
-		box:SetPoint("CENTER", 0, 160)
-		box:SetFrameStrata("DIALOG")
-		box:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
-			edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border", tile = true, tileSize = 32, edgeSize = 32,
-			insets = { left = 11, right = 11, top = 11, bottom = 11 } })
-		box.text = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
-		box.text:SetPoint("TOP", 0, -28)
-		box.text:SetWidth(370)
-		local go = CreateFrame("Button", nil, box, "UIPanelButtonTemplate")
-		go:SetSize(150, 28)
-		go:SetPoint("BOTTOMRIGHT", box, "BOTTOM", -6, 22)
-		go:SetText("Reload now")
-		go:SetScript("OnClick", function() ReloadUI() end)
-		local later = CreateFrame("Button", nil, box, "UIPanelButtonTemplate")
-		later:SetSize(150, 28)
-		later:SetPoint("BOTTOMLEFT", box, "BOTTOM", 6, 22)
-		later:SetText("Later")
-		later:SetScript("OnClick", function() box:Hide() end)
-	end
-	box.text:SetText(text)
-	box:Show()
-end
-
--- withLayout: also put the main character's window layout in.
-local function apply(withLayout)
-	local before = { addons = {}, cvars = {}, layout = activeLayoutName() }
-	local changed = 0
+-- Returns how many things changed.
+local function apply()
+	local before = { addons = {}, cvars = {}, layout = ns.LayoutName(), layoutText = ns.LayoutText() }
+	local count = 0
 	eachAddon(function(name)
 		local want = wanted(name)
 		if want ~= nil and want ~= isOn(name) then
 			before.addons[name] = not want
 			turn(name, want)
-			changed = changed + 1
+			count = count + 1
 		end
 	end)
-	if changed > 0 then C_AddOns.SaveAddOns() end
-	local isMain = db.main.guid == me
-	if not isMain then
-		for name, value in pairs(db.main.cvars) do
-			local now = C_CVar.GetCVar(name)
-			if now ~= nil and now ~= value then
-				before.cvars[name] = now
-				pcall(C_CVar.SetCVar, name, value)
-				changed = changed + 1
-			end
-		end
-		if db.main.channel and (GetChannelName(CHANNEL) or 0) == 0 and JoinPermanentChannel then
-			pcall(JoinPermanentChannel, CHANNEL)
-			if ChatFrame_AddChannel then pcall(ChatFrame_AddChannel, DEFAULT_CHAT_FRAME, CHANNEL) end
-		end
-		if withLayout and applyLayout() then
-			char.layoutDone = true
-			changed = changed + 1
+	if count > 0 then
+		touched(before.addons)
+		C_AddOns.SaveAddOns()
+	end
+	for name, value in pairs(db.main.cvars) do
+		local now = C_CVar.GetCVar(name)
+		if now ~= nil and now ~= value then
+			before.cvars[name] = now
+			pcall(C_CVar.SetCVar, name, value)
+			count = count + 1
 		end
 	end
-	char.sign, char.off = db.main.sign, nil
-	noteOwn()
-	if changed > 0 then
-		char.before = before
-		askReload(isMain and "Addons for other classes were switched off." or "Your settings from " .. (db.main.name or "the main character") .. " are ready.")
+	if db.main.channel and (GetChannelName(CHANNEL) or 0) == 0 and JoinPermanentChannel then
+		pcall(JoinPermanentChannel, CHANNEL)
+		if ChatFrame_AddChannel then pcall(ChatFrame_AddChannel, DEFAULT_CHAT_FRAME, CHANNEL) end
 	end
-	return changed
+	if ns.ApplyLayout(db.main.layout) then count = count + 1 end
+	char.done, char.off = true, nil
+	char.before = before
+	note()
+	return count
 end
 
-local function undo()
+-- The panel's buttons. Each is a click, so the reload may follow at once.
+function ns.CopyFromMain()
+	if InCombatLockdown() then return ns.Say("wait until combat ends") end
+	if not db.main or ns.IsMain() then return end
+	apply()
+	char.todo = "copy"
+	ReloadUI()
+end
+
+function ns.CanUndo() return char.before ~= nil or char.copiesBefore ~= nil end
+
+function ns.Undo()
+	if InCombatLockdown() then return ns.Say("wait until combat ends") end
 	local b = char.before
-	if not b then return say("nothing to undo on this character") end
-	for name, on in pairs(b.addons) do
-		if C_AddOns.DoesAddOnExist(name) then turn(name, on) end
-	end
-	C_AddOns.SaveAddOns()
-	for name, value in pairs(b.cvars) do pcall(C_CVar.SetCVar, name, value) end
-	if b.layout and char.layoutDone and EllesmereUI and EllesmereUI.EditModeLayoutsForSave then
-		local info = EllesmereUI.EditModeLayoutsForSave()
-		for i, l in ipairs(info and info.layouts or {}) do
-			if l.layoutName == b.layout then pcall(C_EditMode.SetActiveLayout, i) break end
+	if b then
+		for name, on in pairs(b.addons) do
+			if C_AddOns.DoesAddOnExist(name) then turn(name, on) end
 		end
+		touched(b.addons)
+		C_AddOns.SaveAddOns()
+		for name, value in pairs(b.cvars) do pcall(C_CVar.SetCVar, name, value) end
+		ns.RestoreLayout(b.layout, b.layoutText)
 	end
-	char.before, char.off = nil, true
-	askReload("The previous settings are back. Setup leaves this character alone now.")
+	char.before, char.done = nil, true
+	char.todo = char.copiesBefore and "undo" or nil
+	note()
+	ReloadUI()
 end
 
+function ns.MakeMain()
+	if InCombatLockdown() then return ns.Say("wait until combat ends") end
+	db.main = nil
+	char.done = true
+	remember()
+	ns.RememberLayout(db.main)
+	ns.Say("new characters start like this one from now on")
+end
+
+---------------------------------------------------------------
+-- Start and end of a session
+---------------------------------------------------------------
 -- Everything waits until combat ends.
 local pending
 local frame = CreateFrame("Frame")
@@ -287,72 +240,65 @@ local function calm(fn)
 end
 
 local function atLogin()
-	if not db.main and (UnitName("player") or ""):find(MAIN_NAME) then remember() end
-	if not db.main then return say("log in to your main character once, or type /bsetup main on it") end
-	if db.main.guid == me then
-		remember()
-		rememberLayout()
-	end
 	if debugging() then return end
 	local back = bringBack()
-	noteOwn()
-	if back > 0 then askReload("Addons of this class were switched off by another character. They are on again.") end
-	if char.off then return end
-	if char.sign ~= db.main.sign and apply(not char.layoutDone) > 0 then return end
-	if db.main.guid ~= me and ownLayout() then askReload("The window layout of this device is back.") end
+	if not db.main and (UnitName("player") or ""):find(MAIN_NAME) then remember() end
+	if not db.main then
+		return ns.Say("log in to your main character once, or make this one the main in the BukLasu window at the map")
+	end
+	if ns.IsMain() then
+		char.done = true
+		remember()
+		ns.RememberLayout(db.main)
+	elseif not char.done then
+		if apply() > 0 then
+			return askReload("This character starts like " .. (db.main.name or "the main one") .. ". From now on it keeps its own settings.")
+		end
+	elseif ns.OwnLayout() then
+		return askReload("The window layout of this character is ready.")
+	end
+	note()
+	if back > 0 then askReload("Another character had switched some addons here. They are back.") end
 end
 
+frame:RegisterEvent("ADDON_LOADED")
 frame:RegisterEvent("PLAYER_LOGIN")
 frame:RegisterEvent("PLAYER_LOGOUT")
-frame:SetScript("OnEvent", function(self, event)
-	if event == "PLAYER_LOGIN" then
-		BukLasuSetupDB = BukLasuSetupDB or {}
-		BukLasuSetupCharDB = BukLasuSetupCharDB or {}
-		db, char = BukLasuSetupDB, BukLasuSetupCharDB
-		LAYOUT, OTHER_LAYOUT = LAYOUTS.pc, LAYOUTS.deck
-		if onDeck() then
-			db.deck, char.deck = db.deck or {}, char.deck or {}
-			db, char = db.deck, char.deck
-			LAYOUT, OTHER_LAYOUT = LAYOUTS.deck, LAYOUTS.pc
+frame:SetScript("OnEvent", function(self, event, name)
+	if event == "ADDON_LOADED" then
+		if name == ADDON then
+			BukLasuSetupDB = BukLasuSetupDB or {}
+			BukLasuSetupCharDB = BukLasuSetupCharDB or {}
+			db, char = BukLasuSetupDB, BukLasuSetupCharDB
+			ns.deck = onDeck()
+			if ns.deck then
+				db.deck, char.deck = db.deck or {}, char.deck or {}
+				db, char = db.deck, char.deck
+			end
+			db.icon = db.icon or {}
+			db.touch = db.touch or { n = 0, names = {} }
+			-- Set up by an older version: no second start, only its own copies.
+			if char.sign or char.layoutDone then char.done = true end
+			char.sign, char.layoutDone = nil, nil
+			ns.db, ns.char = db, char
+			ns.LoadTables()
+		elseif db then
+			ns.TablesOf(name)
 		end
+	elseif event == "PLAYER_LOGIN" then
+		self:UnregisterEvent("ADDON_LOADED")
 		me = UnitGUID("player")
 		class = select(2, UnitClass("player"))
+		ns.CreateIcon()
 		C_Timer.After(8, function() calm(atLogin) end)
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		self:UnregisterEvent(event)
 		local fn = pending
 		pending = nil
 		if fn then fn() end
-	elseif event == "PLAYER_LOGOUT" then
-		if char and not debugging() then noteOwn() end
-		-- The latest choices of the main character.
-		if db and db.main and db.main.guid == me then
-			remember()
-			char.sign = db.main.sign
-		end
+	elseif event == "PLAYER_LOGOUT" and me and not debugging() then
+		note()
+		ns.SaveTables()
+		if ns.IsMain() then remember() end
 	end
 end)
-
-SLASH_BUKLASUSETUP1 = "/bsetup"
-SlashCmdList.BUKLASUSETUP = function(msg)
-	msg = (msg or ""):lower():match("^%s*(%S*)")
-	if msg == "main" then
-		calm(function()
-			db.main = nil
-			remember()
-			rememberLayout()
-			char.sign, char.off = db.main.sign, nil
-			say("this is the main character now, the others will follow it")
-		end)
-	elseif msg == "apply" then
-		if not db.main then return say("no main character yet") end
-		calm(function() if apply(true) == 0 then say("everything already matches") end end)
-	elseif msg == "undo" then
-		calm(undo)
-	else
-		say("main character: " .. (db.main and db.main.name or "none") .. (LAYOUT == LAYOUTS.deck and " (Steam Deck)" or " (PC)"))
-		print("/bsetup apply - copy the main character's settings here again")
-		print("/bsetup undo - bring this character's previous settings back")
-		print("/bsetup main - make this character the main one")
-	end
-end
