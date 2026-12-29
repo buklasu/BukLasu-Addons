@@ -87,6 +87,32 @@ local function eachAddon(fn)
 	end
 end
 
+local function ownClassAddon(name)
+	return moduleClass(name) == class or (ONLY[name] and ONLY[name][class]) or false
+end
+
+-- A character without its own entry for an addon follows the others: switching
+-- PortalShop off on one of them switched it off on the mage too. So every
+-- character keeps a note of its class addons, and gets back the ones it lost.
+local function noteOwn()
+	char.own = {}
+	eachAddon(function(name)
+		if ownClassAddon(name) then char.own[name] = isOn(name) end
+	end)
+end
+
+local function bringBack()
+	local count = 0
+	for name, on in pairs(char.own or {}) do
+		if on and C_AddOns.DoesAddOnExist(name) and not isOn(name) then
+			turn(name, true)
+			count = count + 1
+		end
+	end
+	if count > 0 then C_AddOns.SaveAddOns() end
+	return count
+end
+
 -- EllesmereUI's debug mode switches everything else off for a while.
 local function debugging()
 	local t = type(EllesmereUIDB) == "table" and EllesmereUIDB.debugAddOns
@@ -222,6 +248,7 @@ local function apply(withLayout)
 		end
 	end
 	char.sign, char.off = db.main.sign, nil
+	noteOwn()
 	if changed > 0 then
 		char.before = before
 		askReload(isMain and "Addons for other classes were switched off." or "Your settings from " .. (db.main.name or "the main character") .. " are ready.")
@@ -266,7 +293,11 @@ local function atLogin()
 		remember()
 		rememberLayout()
 	end
-	if char.off or debugging() then return end
+	if debugging() then return end
+	local back = bringBack()
+	noteOwn()
+	if back > 0 then askReload("Addons of this class were switched off by another character. They are on again.") end
+	if char.off then return end
 	if char.sign ~= db.main.sign and apply(not char.layoutDone) > 0 then return end
 	if db.main.guid ~= me and ownLayout() then askReload("The window layout of this device is back.") end
 end
@@ -293,6 +324,7 @@ frame:SetScript("OnEvent", function(self, event)
 		pending = nil
 		if fn then fn() end
 	elseif event == "PLAYER_LOGOUT" then
+		if char and not debugging() then noteOwn() end
 		-- The latest choices of the main character.
 		if db and db.main and db.main.guid == me then
 			remember()
