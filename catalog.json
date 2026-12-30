@@ -11,7 +11,7 @@
     },
     {
       "id": "portalshop-buklasu",
-      "name": "PortalShop BukLasu",
+      "name": "Taxi Portal",
       "repo": "buklasu/PortalShopV2",
       "asset_prefix": "PortalShopV2",
       "folders": ["PortalShopV2"],
