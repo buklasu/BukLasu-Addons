@@ -91,6 +91,7 @@ ns.SOURCES = {
 			return one
 		end,
 		set = function(k, v) Elles().SetStyle(v, k ~= "all" and k or nil) end },
+	keep = simple(function() return ns.db end, function() end),
 	ui = simple(function() return ns.ui end, function() end),
 }
 
@@ -216,6 +217,8 @@ ns.RUN = {
 		if not ns.CanUndo() then return ns.Say("nothing to undo") end
 		ns.Ask("Bring back what this character had before the last copy?", "Undo", ns.Undo)
 	end,
+	barsRestore = function() ns.BarsRestore() end,
+	barsUndo = function() ns.BarsUndo() end,
 	makeMain = function() ns.MakeMain() end,
 }
 

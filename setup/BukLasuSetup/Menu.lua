@@ -343,6 +343,7 @@ function MAKE.note(f, row)
 	local t = Text(f, 12, row.text, 0.68, 0.65, 0.6)
 	t:SetPoint("LEFT", 4, 0)
 	t:SetPoint("RIGHT", -4, 0)
+	if row.live then f.Refresh = function() t:SetText(ns[row.live]()) end end
 end
 
 -- A card that can be picked; draw puts the picture in, on(): is it the one in use.

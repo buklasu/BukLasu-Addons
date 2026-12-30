@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: |cff73b8ffSetup|r |cffffd100BukLasu|r
 ## Notes: One button at the map for all of BukLasu's addons. A new character starts with the main one's windows, interface and addons, then keeps its own.
-## Version: v0.4.1
+## Version: v0.5.0
 ## Author: BukLasu
 ## IconTexture: Interface\AddOns\BukLasuSetup\media\icon
 ## OptionalDeps: EllesmereUI, BukLasuWindows, BukLasuEllesmere
@@ -16,6 +16,7 @@ Style.lua
 Core.lua
 Copies.lua
 Layout.lua
+Spells.lua
 Pad.lua
 MenuPages.lua
 Panel.lua

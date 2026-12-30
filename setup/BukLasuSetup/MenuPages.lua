@@ -97,6 +97,7 @@ ns.PAGES = {
 		toggle("map", "on", "BukLasu map", true, "The metal frame, ring and tabs around the map."),
 		toggle("marks", "dots", "Party dots on the map", true),
 		toggle("marks", "guide", "Arrow to a friend", true),
+		toggle("keep", "keepBars", "Bring back vanished spells", true, "When the game wipes your action bars."),
 		toggle("spot", "buffs.hide", "Hide the game's buffs", false), toggle("spot", "debuffs.hide", "Hide the game's debuffs", false),
 		head("Your addons"),
 		{ t = "addons", wide = true },
@@ -226,6 +227,11 @@ ns.PAGES = {
 	{ id = "chars", group = "More", icon = 12, title = "Characters", sub = "What a new character starts with", preview = "chars", rows = {
 		button("copyMain", "Copy", "Take everything from the main one"), button("undoCopy", "Undo", "Last copy"),
 		button("makeMain", "Set", "Make this one the main"),
-		note("Skills, action bars, key bindings and macros are never touched."),
+		note("Copying never touches skills, action bars, key bindings and macros."),
+		head("Spells on the action bars"),
+		toggle("keep", "keepBars", "Bring them back when they vanish", true, "Remembered for each character and spec. Your own changes stay."),
+		button("barsRestore", "Restore", "Put them back now"),
+		button("barsUndo", "Undo", "Last repair of the bars"),
+		{ t = "note", live = "BarsInfo", text = "", wide = true },
 	} },
 }
