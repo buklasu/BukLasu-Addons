@@ -17,6 +17,7 @@ local WINDOW_LIST = {
 	{ "AuctionHouseFrame", "Auction House", 800, 538 },
 	{ "LegacySystemFrame", "Legacy", 700, 520 },
 	{ "MacroFrame", "Macros", 338, 424 },
+	{ "AddonList", "AddOn list", 500, 478 },
 }
 ns.WINDOW_LIST = WINDOW_LIST
 
