@@ -32,28 +32,22 @@ local function Things()
 		local function set(k, v) ns.Set({ src = "marks", key = k, t = "place" }, v) end
 		list[#list + 1] = { id = "guide", label = "Arrow to a friend", point = "TOPRIGHT", min = 0.2, max = 3,
 			place = function()
-				local db = elles.Marks.DB()
-				local s, at = db.guideSize / 100, db.at
-				local w, h = 96, 132
-				local x, y = UIParent:GetWidth() - 7 * s, (27 + h) * s
-				if at then
-					local p, W, H = at[1], UIParent:GetWidth(), UIParent:GetHeight()
-					x = (p:find("LEFT") and w or p:find("RIGHT") and W / s or W / s / 2 + w / 2) + at[2]
-					y = (p:find("TOP") and H / s or p:find("BOTTOM") and h or H / s / 2 + h / 2) + at[3]
-					x, y = x * s, y * s
-				end
-				return x, y, w, h
+				local w, h = elles.Marks.RowWidth(elles.Marks.DB().row and 4 or 1), 132
+				local x, y, s = elles.Marks.GuidePlace()
+				s = s or 1
+				return x + w * s / 2, y + h * s, w, h
 			end,
 			scale = function() return elles.Marks.DB().guideSize / 100 end,
 			hidden = function() return not elles.Marks.DB().guide end,
 			taken = function() return false end,
 			put = function(x, y)
-				local s = elles.Marks.DB().guideSize / 100
-				set("at", { "BOTTOMLEFT", x / s - 96, y / s - 132 })
+				local db = elles.Marks.DB()
+				local s = db.guideSize / 100
+				set("at", { (x - UIParent:GetWidth() / 2) / s - elles.Marks.RowWidth(db.row and 4 or 1) / 2, y / s - 132 })
 			end,
 			size = function(v) set("guideSize", v * 100) end,
 			hide = function(v) set("guide", not v) end,
-			reset = function() elles.Marks.ResetGuide() set("guideSize", 80) set("guide", true) end }
+			reset = function() elles.Marks.ResetGuide() set("at", nil) set("guideSize", 80) set("guide", true) end }
 	end
 	return list
 end
@@ -70,10 +64,19 @@ local function Sample(m, id)
 		local t = ns.Text(m.body, words[2], words[1], words[3], words[4], words[5])
 		t:SetPoint("CENTER", 0, 0)
 	elseif id == "guide" then
-		local g = ns.GuideArt(m.body)
-		g:SetPoint("CENTER")
-		g.Refresh()
-		m.Again = g.Refresh
+		local all = {}
+		function m.Again()
+			local db = ns.Elles().Marks.DB()
+			for i = 1, 4 do
+				local g = all[i] or ns.GuideArt(m.body)
+				all[i] = g
+				g.Refresh()
+				g:Show()
+				g:ClearAllPoints()
+				g:SetPoint("TOPLEFT", (i - 1) * (96 + db.guideGap) - 7, 0)
+				if i > 1 and not db.row then g:Hide() end
+			end
+		end
 	else
 		local first = id == "buffs" and 0 or 6
 		for i = 1, 6 do
