@@ -1,8 +1,7 @@
--- The button at the map and the window behind it: every setting in one place.
+-- The button at the map, the list of addons behind it, and the question window.
 local ADDON, ns = ...
 
 local ICON = "Interface\\AddOns\\" .. ADDON .. "\\media\\icon"
-local WIDTH, PAD = 460, 22
 
 local function slash(...)
 	for _, key in ipairs({ ... }) do
@@ -17,22 +16,13 @@ local function taxiPortal()
 	return options and options.Toggle and function() options:Toggle() end
 end
 
-local ADDONS = {
-	{ "Taxi Portal", "Shop, prices, conversations", taxiPortal },
-	{ "BukLasu Windows", "Window sizes, item windows, fonts", function() return slash("BUKLASUWINDOWS") end },
-	{ "BukLasu Ellesmere", "Frame designs", function() return slash("BUKLASUELLESMERE") end },
-	{ "EllesmereUI", "Bars, frames, map, chat and the rest", function() return slash("EUIOPTIONS") end },
-	{ "Console Port", "Gamepad controls", function() return slash("CONSOLEPORT") end },
+ns.ADDONS = {
+	{ "Taxi Portal", "Shop, prices, conversations", taxiPortal, id = "taxi" },
+	{ "BukLasu Windows", "Window sizes, item windows, fonts", function() return slash("BUKLASUWINDOWS") end, id = "win", page = "windows" },
+	{ "BukLasu Ellesmere", "Unit frames, map, action bars", function() return slash("BUKLASUELLESMERE") end, id = "elles", page = "frames" },
+	{ "EllesmereUI", "Bars, frames, map, chat and the rest", function() return slash("EUIOPTIONS") end, id = "eui" },
+	{ "Console Port", "Gamepad controls", function() return slash("CONSOLEPORT") end, id = "pad" },
 }
-
-local function label(parent, font, text, x, y, color)
-	local f = parent:CreateFontString(nil, "OVERLAY", font)
-	f:SetPoint("TOPLEFT", x, y)
-	f:SetJustifyH("LEFT")
-	f:SetText(text)
-	if color then f:SetTextColor(color[1], color[2], color[3]) end
-	return f
-end
 
 local made = 0   -- the pad presses buttons by name
 local function button(parent, text, width, click)
@@ -106,106 +96,23 @@ function ns.Ask(text, yes, before)
 	ask:Show()
 end
 
-local panel
-local function refresh()
-	local main = ns.db.main
-	local isMain = ns.IsMain()
-	local name = main and main.name or "nobody yet"
-	panel.who:SetText(isMain and "New characters start like this one."
-		or "This character has its own copy. Changes here stay here.")
-	panel.main:SetText("Main character: " .. name .. (ns.deck and "  (Steam Deck)" or "  (PC)"))
-	panel.copy:SetText("Copy from " .. name)
-	panel.copy:SetEnabled(main ~= nil and not isMain)
-	panel.undo:SetEnabled(ns.CanUndo() and not isMain)
-	panel.make:SetEnabled(not isMain)
-
-	local y = -222
-	for _, row in ipairs(panel.rows) do
-		row.open = row.find()
-		row:SetShown(row.open and true or false)
-		if row.open then
-			row:SetPoint("TOPLEFT", PAD, y)
-			y = y - 56
-		end
-	end
-	panel:SetHeight(-y + 24)
-end
-
-local function create()
-	panel = window("BukLasuSetupPanel", WIDTH, 500, "HIGH")
-	tinsert(UISpecialFrames, "BukLasuSetupPanel")   -- closes with Escape
-	panel.CloseButton = CreateFrame("Button", "BukLasuSetupPanelCloseButton", panel, "UIPanelCloseButton")
-	panel.CloseButton:SetPoint("TOPRIGHT", -10, -10)
-	local icon = panel:CreateTexture(nil, "ARTWORK")
-	icon:SetTexture(ICON)
-	icon:SetSize(36, 36)
-	local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
-	title:SetPoint("TOP", 20, -26)
-	title:SetText("BukLasu")
-	title:SetTextColor(ns.GOLD[1], ns.GOLD[2], ns.GOLD[3])
-	icon:SetPoint("RIGHT", title, "LEFT", -10, 0)
-
-	label(panel, "GameFontNormalLarge", "Character", PAD + 8, -74, ns.GOLD)
-	panel.who = label(panel, "GameFontHighlight", "", PAD + 8, -98)
-	panel.main = label(panel, "GameFontDisable", "", PAD + 8, -118)
-	panel.copy = button(panel, "", 206, function()
-		ns.Ask("Replace this character's windows, interface and addon list with the main character's?", "Copy", ns.CopyFromMain)
-	end)
-	panel.copy:SetPoint("TOPLEFT", PAD + 6, -140)
-	panel.undo = button(panel, "Undo last copy", 190, function()
-		ns.Ask("Bring back what this character had before the last copy?", "Undo", ns.Undo)
-	end)
-	panel.undo:SetPoint("LEFT", panel.copy, "RIGHT", 8, 0)
-	panel.make = button(panel, "Make this the main character", 404, function()
-		ns.MakeMain()
-		refresh()
-	end)
-	panel.make:SetPoint("TOPLEFT", panel.copy, "BOTTOMLEFT", 0, -6)
-
-	panel.rows = {}
-	for i, a in ipairs(ADDONS) do
-		local row = CreateFrame("Frame", nil, panel)
-		row:SetSize(WIDTH - 2 * PAD, 52)
-		local back = row:CreateTexture(nil, "BACKGROUND")
-		back:SetAllPoints()
-		back:SetColorTexture(0, 0, 0, 0.35)
-		label(row, "GameFontNormalLarge", a[1], 10, -8, ns.GOLD)
-		label(row, "GameFontHighlightSmall", a[2], 10, -31)
-		row.find = a[3]
-		row.button = button(row, "Open settings", 130, function()
-			panel:Hide()
-			row.open()
-		end)
-		row.button:SetPoint("RIGHT", -8, 0)
-		panel.rows[i] = row
-	end
-	panel:SetScript("OnShow", refresh)
-	ns.UsePad(panel, function()
-		local list = { panel.copy, panel.undo, panel.make }
-		for _, row in ipairs(panel.rows) do list[#list + 1] = row.button end
-		return list
-	end)
-end
-
-function ns.TogglePanel()
-	if not ns.db then return end
-	if not panel then create() end
-	panel:SetShown(not panel:IsShown())
-end
-
 function ns.CreateIcon()
 	local feed = LibStub("LibDataBroker-1.1"):NewDataObject(ADDON, {
 		type = "launcher",
 		label = "BukLasu",
 		icon = ICON,
-		OnClick = ns.TogglePanel,
+		OnClick = function(_, button) if button == "RightButton" then ns.RightClick() else ns.TogglePanel() end end,
 		OnTooltipShow = function(tip)
 			tip:SetText("BukLasu", 1, 0.82, 0.12)
-			tip:AddLine("All settings of your addons", 0.95, 0.95, 0.95)
+			tip:AddLine("Left click: all settings", 0.95, 0.95, 0.95)
+			for _, row in ipairs(ns.PAGES[2].rows) do
+				if row.key == "right" and ns.MenuDB().right ~= "none" then
+					for _, item in ipairs(row.list) do
+						if item[1] == ns.MenuDB().right then tip:AddLine("Right click: " .. item[2], 0.95, 0.95, 0.95) end
+					end
+				end
+			end
 		end,
 	})
 	if feed then LibStub("LibDBIcon-1.0"):Register(ADDON, feed, ns.db.icon) end
 end
-
-SLASH_BUKLASUSETUP1 = "/bsetup"
-SlashCmdList.BUKLASUSETUP = ns.TogglePanel

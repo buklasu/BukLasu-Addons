@@ -8,6 +8,7 @@ local KEYS = {
 	PADDDOWN = "BukLasuSetupPadNext", PADDRIGHT = "BukLasuSetupPadNext",
 }
 local open = {}      -- the newest last
+local PAGES = { PADLSHOULDER = "BukLasuSetupPadPrev", PADRSHOULDER = "BukLasuSetupPadPage" } -- windows with pages
 local owner = CreateFrame("Frame", "BukLasuSetupPad", UIParent)
 local ring
 
@@ -53,6 +54,8 @@ local function bind()
 	for _, b in ipairs(list) do if b == f.padAt then now = b end end
 	now = now or list[1]
 	f.padAt = now
+	if now and f.padSeen then f.padSeen(now) end
+	if f.padPage then for key, name in pairs(PAGES) do SetOverrideBindingClick(owner, true, key, name) end end
 	for key, name in pairs(KEYS) do SetOverrideBindingClick(owner, true, key, name) end
 	if now then SetOverrideBindingClick(owner, true, "PAD1", now:GetName()) end
 	for _, key in ipairs({ "PAD2", "PAD3" }) do SetOverrideBindingClick(owner, true, key, f.CloseButton:GetName()) end
@@ -76,9 +79,19 @@ for name, by in pairs({ BukLasuSetupPadBack = -1, BukLasuSetupPadNext = 1 }) do
 	b:SetScript("OnClick", function() step(by) end)
 end
 
+for name, by in pairs({ BukLasuSetupPadPrev = -1, BukLasuSetupPadPage = 1 }) do
+	local b = CreateFrame("Button", name, owner)
+	b:RegisterForClicks("AnyDown")
+	b:SetScript("OnClick", function()
+		local f = top()
+		if f and f.padPage then f.padPage(by) end
+	end)
+end
+
 -- buttons(): the window's buttons in the order the D-pad takes them.
 function ns.UsePad(f, buttons)
 	f.padButtons = buttons
+	f.PadAgain = function() C_Timer.After(0, bind) end
 	f:HookScript("OnShow", function()
 		for i = #open, 1, -1 do if open[i] == f then table.remove(open, i) end end
 		open[#open + 1] = f
