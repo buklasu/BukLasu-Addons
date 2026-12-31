@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: |cff73b8ffPath|r |cffffd100BukLasu|r
 ## Notes: The way from 1 to 60 for every class: talents, rotation, bars, what to do now and what to buy at the auction house. /path
-## Version: v0.3.0
+## Version: v0.4.0
 ## Author: BukLasu
 ## IconTexture: Interface\AddOns\BukLasuShopping\media\logo
 ## OptionalDeps: TradeSkillMaster, BukLasuSetup
@@ -19,6 +19,7 @@ Data\Supplies.lua
 Data\Enchants.lua
 Data\Rotations.lua
 Data\Guide.lua
+Data\Races.lua
 Core.lua
 Plan.lua
 Auction.lua
@@ -26,6 +27,7 @@ Parts.lua
 Canvas.lua
 Window.lua
 Talents.lua
+Races.lua
 Bars.lua
 Guide.lua
 Rotation.lua

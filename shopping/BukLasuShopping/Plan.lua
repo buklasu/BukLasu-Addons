@@ -306,6 +306,10 @@ end
 ---------------------------------------------------------------
 ns.SECTIONS = { { "weapon", "Weapons" }, { "supply", "Potions, elixirs and food" }, { "armor", "Gear upgrades" }, { "enchant", "Enchants" }, { "soon", "Coming in the next 3 levels" } }
 
+-- Unticked: seen on the list, but not to be bought. Kept by the item, so a better one comes ticked again.
+local function SkipKey(row) return row.kind == "mat" and row.parent.spell .. ":" .. row.key or row.id end
+local function Skipped(char, row) return char.skip and char.skip[SkipKey(row)] or false end
+
 function ns.GetPlan(char)
 	if ns.plan and ns.plan.char == char then return ns.plan end
 	local level, mode = ns.Level(char), ns.Mode(char)
@@ -316,16 +320,26 @@ function ns.GetPlan(char)
 	for _, row in ipairs(plan.rows) do
 		row.missing = math.max(0, row.need - row.have - row.coming)
 		local off = char.hide["#" .. row.section]
-		local s = plan.by[row.section] or { ready = 0, all = 0, cost = 0 }
+		local s = plan.by[row.section] or { ready = 0, all = 0, cost = 0, rows = 0 }
 		plan.by[row.section] = s
+		s.rows = s.rows + 1
 		if row.kind == "enchant" then
 			row.missing = 0
-			for _, m in ipairs(row.mats) do if m.have + m.coming < m.need then row.missing = row.missing + 1 end end
+			local wanted = 0
+			for _, m in ipairs(row.mats) do
+				if m.have + m.coming < m.need then
+					row.missing = row.missing + 1
+					if not Skipped(char, m) then wanted = wanted + 1 end
+				end
+			end
 			row.ready = row.have == 1 or row.missing == 0
+			row.skip = not row.ready and wanted == 0
+			row.part = not row.ready and wanted > 0 and wanted < row.missing
 		else
 			row.ready = row.missing == 0
+			row.skip = not row.ready and Skipped(char, row)
 		end
-		if not off then
+		if not off and not row.skip then
 			if row.kind ~= "mat" then
 				s.all = s.all + 1
 				if row.ready then s.ready = s.ready + 1 plan.ready = plan.ready + 1 end
@@ -345,16 +359,51 @@ function ns.GetPlan(char)
 	for _, row in ipairs(plan.soon) do
 		row.missing = math.max(0, row.need - row.have - row.coming)
 		row.ready = row.missing == 0
+		row.skip = not row.ready and Skipped(char, row)
 		plan.rows[#plan.rows + 1] = row
 	end
-	plan.by.soon = { ready = 0, all = #plan.soon, cost = 0 }
+	plan.by.soon = { ready = 0, all = #plan.soon, cost = 0, rows = #plan.soon }
 	plan.all = 0
 	for key, s in pairs(plan.by) do if key ~= "soon" and not char.hide["#" .. key] then plan.all = plan.all + s.all end end
 	ns.plan = plan
 	return plan
 end
 
--- The tick: bought by hand, or taken back.
+-- Ticks or unticks these lines; an enchant stands for its materials.
+local function SetWanted(char, rows, on)
+	char.skip = char.skip or {}
+	for _, row in ipairs(rows) do
+		if row.kind == "enchant" then SetWanted(char, row.mats, on)
+		elseif not row.ready then char.skip[SkipKey(row)] = not on or nil end
+	end
+end
+
+function ns.ToggleRow(row)
+	SetWanted(ns.Who(), { row }, row.skip or row.part or false)
+	ns.Changed()
+end
+
+-- How many lines of a part are ticked, and how many could be.
+function ns.Wanted(section)
+	local on, all = 0, 0
+	for _, row in ipairs(ns.GetPlan(ns.Who()).rows) do
+		if row.section == section and row.kind ~= "enchant" and not row.ready and not (row.parent and row.parent.ready) then
+			all = all + 1
+			if not row.skip then on = on + 1 end
+		end
+	end
+	return on, all
+end
+
+function ns.ToggleSection(section)
+	local on, all = ns.Wanted(section)
+	local rows = {}
+	for _, row in ipairs(ns.GetPlan(ns.Who()).rows) do if row.section == section then rows[#rows + 1] = row end end
+	SetWanted(ns.Who(), rows, on < all)
+	ns.Changed()
+end
+
+-- Bought by hand, or taken back.
 function ns.Tick(row)
 	local char = ns.Who()
 	if row.kind == "enchant" then

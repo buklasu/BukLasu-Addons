@@ -102,19 +102,31 @@ function ns.Check(parent, size, run)
 	made = made + 1
 	local b = CreateFrame("Button", "BukLasuShoppingButton" .. made, parent)
 	b:SetSize(size, size)
-	Fill(b, "BACKGROUND", 0.03, 0.028, 0.025, 0.95):SetAllPoints()
+	b.back = Fill(b, "BACKGROUND", 0.03, 0.028, 0.025, 0.95)
+	b.back:SetAllPoints()
 	local color = ns.Border(b)
 	local mark = b:CreateTexture(nil, "ARTWORK")
 	mark:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
 	mark:SetPoint("CENTER", 1, 0)
 	mark:SetSize(size * 1.35, size * 1.35)
 	b.mark = mark
-	function b.Set(on, half)
-		mark:SetShown(on)
-		mark:SetVertexColor(1, half and 0.82 or 1, half and 0.2 or 1)
-		mark:SetDesaturated(false)
+	local part = Fill(b, "ARTWORK", 1, 0.82, 0.12, 0.95)
+	part:SetPoint("TOPLEFT", size * 0.28, -size * 0.28)
+	part:SetPoint("BOTTOMRIGHT", -size * 0.28, size * 0.28)
+	part:Hide()
+	-- half: some of the things inside. got: already bought, a green tick without the square.
+	local got
+	local function dress() color(ns.Metal(), got and 0 or 0.9) end
+	function b.Set(on, half, done)
+		got = done
+		mark:SetShown(on and not half or done or false)
+		part:SetShown(half and not done or false)
+		mark:SetVertexColor(done and 0.45 or 1, 1, done and 0.45 or 1)
+		mark:SetDesaturated(done or false)
+		b.back:SetShown(not done)
+		dress()
 	end
-	Paint(function(_, m) color(m, 0.9) end)
+	Paint(dress)
 	b:SetScript("OnClick", function(self) PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON) run(self) end)
 	return b
 end
@@ -130,8 +142,8 @@ function ns.Icon(parent, size)
 	return f
 end
 
--- A window: stone, riveted metal, moved by any free place, closed with Escape, its place remembered.
-function ns.Window(name, w, h, most)
+-- A window: stone, riveted metal, moved by any free place, its place remembered. One that stays is closed only by hand, the others with Escape too.
+function ns.Window(name, w, h, most, stays)
 	local f = CreateFrame("Frame", name, UIParent)
 	f:Hide()
 	f:SetSize(w, h)
@@ -163,7 +175,12 @@ function ns.Window(name, w, h, most)
 		place()
 	end)
 	arts[#arts + 1] = ns.Dress(f, most or 0.5, nil, ns.Look())
-	tinsert(UISpecialFrames, name)
+	if stays then
+		-- The game closes its special windows whenever another one opens, so this one is not among them; the pad's cursor is told of it by hand.
+		f:HookScript("OnShow", function() if ConsolePort and ConsolePort.AddInterfaceCursorFrame then pcall(ConsolePort.AddInterfaceCursorFrame, ConsolePort, f) end end)
+	else
+		tinsert(UISpecialFrames, name)
+	end
 	return f
 end
 
@@ -247,7 +264,7 @@ end
 -- A line of text to copy
 ---------------------------------------------------------------
 local copy
-function ns.ShowCopy(title, text)
+function ns.ShowCopy(title, text, how)
 	if not copy then
 		copy = ns.Window("BukLasuShoppingCopy", 520, 120, 0.3)
 		copy:SetFrameStrata("DIALOG")
@@ -267,11 +284,17 @@ function ns.ShowCopy(title, text)
 		end)
 		Fill(box, "BACKGROUND", 0, 0, 0, 0.6):SetAllPoints()
 		copy.box = box
+		copy.how = ns.Polish(Text(copy, 14, nil, 0.85, 0.83, 0.77), 14)
+		copy.how:SetPoint("TOPLEFT", 28, -94)
+		copy.how:SetWidth(464)
+		copy.how:SetJustifyH("LEFT")
 		CreateFrame("Button", nil, copy, "UIPanelCloseButton"):SetPoint("TOPRIGHT", -8, -8)
 	end
 	copy.line = text
 	copy.Size(ns.db.scale)
 	copy.title:SetText(title)
+	copy.how:SetText(how or "")
+	copy:SetHeight(how and 186 or 120)
 	copy:Show()
 	copy.box:SetText(text)
 	copy.box:SetFocus()

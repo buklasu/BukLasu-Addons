@@ -39,7 +39,7 @@ end
 -- Any class, also one you do not play yet: its own list and its rotations.
 function ns.ViewClass(class)
 	local looks = ns.db.looks
-	looks[class] = looks[class] or { name = ns.CLASSNAMES[class], class = class, look = true, level = ns.Me().level, bought = {}, counts = {}, worn = {}, want = {}, hide = {}, pick = {} }
+	looks[class] = looks[class] or { name = ns.CLASSNAMES[class], class = class, look = true, level = ns.Me().level, bought = {}, counts = {}, worn = {}, want = {}, hide = {}, pick = {}, skip = {} }
 	ns.View(class)
 end
 
@@ -278,7 +278,7 @@ function handlers.PLAYER_LOGIN()
 	local me = ns.db.chars[ns.me] or {}
 	ns.db.chars[ns.me] = me
 	me.name, me.realm, me.class, me.level = name, realm, class, UnitLevel("player")
-	for _, k in ipairs({ "bought", "counts", "worn", "want", "hide", "pick" }) do me[k] = me[k] or {} end
+	for _, k in ipairs({ "bought", "counts", "worn", "want", "hide", "pick", "skip" }) do me[k] = me[k] or {} end
 	ns.view, ns.ahead = ns.me, 0
 	Remember()
 	ns.CreateIcon()
@@ -297,7 +297,7 @@ function handlers.PLAYER_LEVEL_UP(level)
 	C_Timer.After(3, function()
 		local new = {}
 		for _, row in ipairs(ns.GetPlan(me).rows) do
-			if row.id and row.missing > 0 and not before[row.id] then new[#new + 1] = row.name end
+			if row.id and row.missing > 0 and not row.skip and not before[row.id] then new[#new + 1] = row.name end
 		end
 		if #new > 0 and ns.db.remind then ns.Say(("Level %d: new on the list: %s"):format(level, table.concat(new, ", "))) end
 	end)
@@ -335,7 +335,6 @@ function handlers.AUCTION_HOUSE_SHOW()
 end
 function handlers.AUCTION_HOUSE_CLOSED()
 	ns.atHouse = false
-	if ns.opened then ns.opened = nil ns.Close() end
 end
 
 ns.handlers = handlers

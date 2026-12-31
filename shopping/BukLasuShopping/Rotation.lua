@@ -142,8 +142,17 @@ function ns.DrawRotation()
 	for i, b in ipairs(page.kinds) do b.Set(i == which) end
 	local n, r, used, y = 0, 0, 0, 0
 	local a = ns.Accent()
-	for g = 2, #data[which] do
-		local group = data[which][g]
+	local groups = {}
+	for g = 2, #data[which] do groups[#groups + 1] = data[which][g] end
+	local skills, race = ns.RaceSkills(char)
+	local own = { race and "Twoja rasa: " .. race.name or "" }
+	for _, s in ipairs(skills) do if s.use and s.use ~= "way" then own[#own + 1] = { s.id, s.when, s.what } end end
+	if #own > 1 then
+		local at = #groups + 1
+		for i, g in ipairs(groups) do if g.loop then at = i + 1 end end
+		table.insert(groups, at, own)
+	end
+	for _, group in ipairs(groups) do
 		local steps = Steps(group, char)
 		if #steps > 0 then
 			used = used + 1

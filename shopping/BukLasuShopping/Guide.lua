@@ -145,6 +145,30 @@ function ns.DrawGuide()
 	draw.Button("Cała rotacja w obrazkach", 0, y + 4, 220, 28, function() ns.Open("rotation") end)
 	y = y + 46
 
+	-- The race
+	local skills, race = ns.RaceSkills(char)
+	if race then
+		y = draw.Title("Twoja rasa: " .. race.name, y)
+		if char ~= ns.Me() then draw.Button("Zmień rasę", 580, y - 34, 120, 22, function(b) ns.Drop(b, ns.RaceChoice(char)) end) end
+		for _, s in ipairs(skills) do
+			local x, name = s.use and 64 or 44, C_Spell.GetSpellName(s.id) or "?"
+			local top = y + 6
+			draw.Text(name, x, top, 14, nil, 1, 1, 1, true)
+			draw.Text(({ use = "mocniejsze ciosy i czary", save = "ratunek", after = "po walce", way = "w drodze" })[s.use] or "działa samo", 520, top, 13, nil, 0.72, 0.7, 0.64)
+			local h = 19
+			if s.when then
+				local _, t = draw.Text(s.when, x, top + h, 14, 620, a[1], a[2], a[3])
+				h = h + t + 2
+			end
+			local _, t = draw.Text(s.what, x, top + h, 14, 620, 0.86, 0.84, 0.78)
+			h = math.max(s.use and 56 or 38, h + t + 14)
+			draw.Fill(0, y, 700, h, 0, 0, 0, 0.26)
+			draw.Icon(s.id, s.use and 10 or 12, y + 6, s.use and 42 or 24).why = s.when
+			y = y + h + 3
+		end
+		y = y + 12
+	end
+
 	-- Tricks
 	y = draw.Title("Sztuczki najlepszych graczy", y)
 	for _, t in ipairs(guide.tips) do

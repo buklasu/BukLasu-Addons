@@ -132,6 +132,12 @@ function ns.NotOnBars(char)
 			end
 		end
 	end
+	for _, s in ipairs(ns.RaceSkills(char)) do
+		if s.bar then
+			local id, name = Mine(s.id)
+			if id and not seen[name] and not Where(name, on, macros) then seen[name] = true out[#out + 1] = id end
+		end
+	end
 	return out
 end
 
@@ -197,7 +203,16 @@ function ns.DrawBars()
 	local level, when = ns.Level(char), {}
 	for _, p in ipairs(ns.Road(char) or {}) do when[p.id] = when[p.id] or p end
 	local shown = {}
-	for _, bar in ipairs(guide.bars) do
+	local bars = {}
+	for i, bar in ipairs(guide.bars) do bars[i] = bar end
+	local skills, race = ns.RaceSkills(char)
+	local own = { "race" }
+	for _, s in ipairs(skills) do if s.bar then own[#own + 1] = s.id end end
+	if #own > 1 then
+		GROUPS.race = { { 1, 12, "Skille rasowe: " .. race.name } }
+		table.insert(bars, 2, own)
+	end
+	for _, bar in ipairs(bars) do
 		for _, g in ipairs(GROUPS[bar[1]] or {}) do
 			local list = {}
 			for i = g[1], g[2] do

@@ -56,8 +56,8 @@ local function MakeRow()
 	f.mark:SetPoint("TOPLEFT", 0, -1)
 	f.mark:SetPoint("BOTTOMLEFT", 0, 1)
 	f.mark:SetWidth(3)
-	f.check = ns.Check(f, 22, function() ns.Tick(f.row) end)
-	ns.Tip(f.check, "Bought", "Tick it when you bought it by hand. What is in your bags or comes from the auction house is ticked by itself.")
+	f.check = ns.Check(f, 22, function() if f.row.ready or IsShiftKeyDown() then ns.Tick(f.row) else ns.ToggleRow(f.row) end end)
+	ns.Tip(f.check, "To buy", "Ticked: it is searched for and copied for TSM. Unticked: left out.", "Shift+click: I have it already, bought by hand.", "A green tick alone: you have it.")
 	f.icon = ns.Icon(f, 34)
 	f.name = Text(f, 14)
 	f.note = Text(f, 11, nil, 0.8, 0.78, 0.72)
@@ -93,7 +93,7 @@ local function FillRow(f, row, y)
 	f:SetSize(INNER - indent, mat and 32 or 40)
 	f.check:ClearAllPoints()
 	f.check:SetPoint("LEFT", 10, 0)
-	f.check.Set(row.ready, row.ready and row.have < row.need)
+	f.check.Set(not row.skip, row.part, row.ready)
 	f.icon:SetSize(mat and 24 or 34, mat and 24 or 34)
 	f.icon:ClearAllPoints()
 	f.icon:SetPoint("LEFT", 42, 0)
@@ -113,7 +113,7 @@ local function FillRow(f, row, y)
 	f.note:SetWordWrap(false)
 	f.note:SetText(row.note)
 	f:SetAlpha(row.kind == "soon" and 0.8 or 1)
-	local dim = row.ready and 0.55 or 1
+	local dim = row.ready and 0.55 or row.skip and 0.4 or 1
 	f.name:SetAlpha(dim) f.note:SetAlpha(dim) f.icon:SetAlpha(dim)
 	f.mark:SetShown(ns.found == row.key)
 
@@ -134,7 +134,7 @@ local function FillRow(f, row, y)
 		f.price:SetText(row.kind == "gear" and row.have > 0 and "|cff7fe07fin bags: wear it|r" or row.kind == "enchant" and row.have == 0 and "|cff7fe07fready to enchant|r"
 			or row.have < row.need and "|cffffd100in the mail|r" or "|cff7fe07fdone|r")
 	elseif enchant then
-		f.price:SetText(row.cost and ns.Money(row.cost) or "|cff8c887fno price|r")
+		f.price:SetText(row.cost and ns.Money(row.cost) or row.skip and "" or "|cff8c887fno price|r")
 	elseif row.price then
 		f.price:SetText((row.away and "|cffff9a5c~|r" or "") .. ns.Money(row.price * math.max(1, row.missing)))
 	else
@@ -150,10 +150,13 @@ end
 local function MakeHead()
 	local h = CreateFrame("Button", nil, list.page)
 	h:SetSize(INNER, 28)
+	h.check = ns.Check(h, 22, function() ns.ToggleSection(h.key) end)
+	h.check:SetPoint("LEFT", 10, 1)
+	ns.Tip(h.check, "The whole part", "Ticks or unticks everything in it. Only what is ticked is searched for and copied.")
 	h.arrow = Text(h, 13)
-	h.arrow:SetPoint("LEFT", 4, 0)
+	h.arrow:SetPoint("LEFT", 44, 0)
 	h.name = Text(h, 15)
-	h.name:SetPoint("LEFT", 22, 0)
+	h.name:SetPoint("LEFT", 60, 0)
 	h.state = Text(h, 12, nil, 0.8, 0.78, 0.72)
 	h.state:SetPoint("RIGHT", -8, 0)
 	local line = Fill(h, "ARTWORK", 1, 1, 1, 1)
@@ -165,6 +168,9 @@ local function MakeHead()
 		ns.Changed()
 	end)
 	ns.Tip(h, "Click to open or close", "A closed part is not counted and not searched for.")
+	h.copy = ns.Button(h, "Copy for TSM", 104, function() ns.CopyAll(h.key) end, 12, 22)
+	h.copy:SetPoint("RIGHT", -2, 1)
+	ns.Tip(h.copy, "Copy for TSM", "One text with what is missing in this part only, to paste into TSM's Shopping search.")
 	return h
 end
 
@@ -186,7 +192,7 @@ local function Draw()
 	local n, used, y = 0, 0, 0
 	for _, s in ipairs(ns.SECTIONS) do
 		local by = plan.by[s[1]]
-		if by and by.all > 0 then
+		if by and by.rows > 0 then
 			used = used + 1
 			local h = heads[used] or MakeHead()
 			heads[used] = h
@@ -196,7 +202,13 @@ local function Draw()
 			h:SetPoint("TOPLEFT", 0, -y)
 			h.arrow:SetText(closed and "+" or "-")
 			h.name:SetText(s[2])
-			h.state:SetText(s[1] == "soon" and "not counted" or closed and "closed" or ("%d of %d ready%s"):format(by.ready, by.all, by.cost > 0 and "   " .. ns.Money(by.cost) or ""))
+			h.state:SetText(s[1] == "soon" and "not counted" or closed and "closed" or by.all == 0 and "nothing ticked" or ("%d of %d ready%s"):format(by.ready, by.all, by.cost > 0 and "   " .. ns.Money(by.cost) or ""))
+			local on, all = ns.Wanted(s[1])
+			h.check.Set(on > 0, on > 0 and on < all, all == 0)
+			local buy = #ns.ToBuy(s[1]) > 0
+			h.copy:SetShown(buy)
+			h.state:ClearAllPoints()
+			h.state:SetPoint("RIGHT", buy and -116 or -8, 0)
 			h:Show()
 			y = y + 32
 			for _, row in ipairs(shown) do
@@ -279,8 +291,7 @@ end
 local TABS = { { "guide", "Guide" }, { "talents", "Talents" }, { "rotation", "Rotation" }, { "bars", "Bars" }, { "shop", "Shopping" }, { "options", "Options" } }
 
 local function Create()
-	win = ns.Window("BukLasuShoppingFrame", W, H, 0.5)
-	win:SetScript("OnHide", function() ns.opened = nil end)
+	win = ns.Window("BukLasuShoppingFrame", W, H, 0.5, true)
 	CreateFrame("Button", nil, win, "UIPanelCloseButton"):SetPoint("TOPRIGHT", -10, -10)
 	local bag = ns.Icon(win, 40)
 	bag:SetPoint("TOPLEFT", 36, -26)
@@ -351,9 +362,9 @@ local function Create()
 	local next = ns.Button(shop, "Find next", 140, ns.FindNext, 14, 30)
 	next:SetPoint("BOTTOMLEFT", 36, 28)
 	ns.Tip(next, "Find next", "Goes to the next missing thing on the list and searches for it at the auction house.")
-	local all = ns.Button(shop, "Copy all for TSM", 160, ns.CopyAll, 14, 30)
+	local all = ns.Button(shop, "Copy all for TSM", 160, function() ns.CopyAll() end, 14, 30)
 	all:SetPoint("LEFT", next, "RIGHT", 8, 0)
-	ns.Tip(all, "Copy all for TSM", "One text with everything missing, to paste into TSM's Shopping search.")
+	ns.Tip(all, "Copy all for TSM", "One text with everything missing in the open parts, to paste into TSM's Shopping search.")
 	win.hidden = ns.Button(shop, "", 160, function()
 		local hide = ns.Who().hide
 		for key in pairs(hide) do if type(key) ~= "string" or key:sub(1, 1) ~= "#" then hide[key] = nil end end
@@ -400,7 +411,6 @@ function ns.Open(which)
 			win:SetPoint("RIGHT", UIParent, "RIGHT", -14 / win:GetScale(), 0)
 		end
 		win:Show()
-		ns.opened = ns.atHouse
 	end
 	ns.Refresh()
 end

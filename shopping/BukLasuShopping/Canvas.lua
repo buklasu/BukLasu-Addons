@@ -70,7 +70,7 @@ function ns.Canvas(parent)
 	end
 	function c.Button(text, x, y, w, h, run, polish)
 		local f = Take("b", function()
-			local n = ns.Button(parent, "", w, function(self) self.run() end, 13, h)
+			local n = ns.Button(parent, "", w, function(self) self.run(self) end, 13, h)
 			ns.Polish(n.text, 14)
 			return n
 		end)

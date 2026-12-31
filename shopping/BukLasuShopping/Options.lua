@@ -51,7 +51,7 @@ function ns.MakeOptions(page)
 	drop:SetPoint("TOPLEFT", 40, -y - 42)
 	local reset = ns.Button(page, "Reset this list", 140, function()
 		local c = ns.Who()
-		c.bought, c.want, c.hide, c.pick = {}, {}, {}, {}
+		c.bought, c.want, c.hide, c.pick, c.skip = {}, {}, {}, {}, {}
 		ns.Changed()
 		ns.Say("The list of " .. c.name .. " starts anew.")
 	end)
