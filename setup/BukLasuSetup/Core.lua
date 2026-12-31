@@ -262,9 +262,9 @@ local function atLogin()
 	else
 		ns.HidePadExp()
 		if not asked then
-			local layout = ns.OwnLayout()
+			ns.OwnLayout()   -- quietly: the game turns a layout on by itself, no reload needed
 			local bars = not char.pad and ns.GivePadBars(db.main.pad)
-			if layout or bars then return askReload("The window layout of this character is ready.") end
+			if bars then return askReload("The window layout of this character is ready.") end
 		end
 	end
 	note()
