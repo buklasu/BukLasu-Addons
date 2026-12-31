@@ -276,7 +276,7 @@ function ns.WhyTip(frame)
 	frame:HookScript("OnLeave", function() GameTooltip:Hide() end)
 end
 
-local TABS = { { "shop", "Shopping" }, { "rotation", "Rotation" }, { "options", "Options" } }
+local TABS = { { "guide", "Guide" }, { "talents", "Talents" }, { "rotation", "Rotation" }, { "bars", "Bars" }, { "shop", "Shopping" }, { "options", "Options" } }
 
 local function Create()
 	win = ns.Window("BukLasuShoppingFrame", W, H, 0.5)
@@ -284,18 +284,21 @@ local function Create()
 	CreateFrame("Button", nil, win, "UIPanelCloseButton"):SetPoint("TOPRIGHT", -10, -10)
 	local bag = ns.Icon(win, 40)
 	bag:SetPoint("TOPLEFT", 36, -26)
-	bag.tex:SetTexture("Interface\\Icons\\INV_Misc_Bag_10_Green")
+	bag.tex:SetTexture(ns.LOGO)
+	bag.tex:SetTexCoord(0, 1, 0, 1)
+	win.logo = bag.tex
 	ns.Paint(function(_, m) bag.color(m, 1) end)
-	local title = Text(win, 22, "Shopping")
-	title:SetPoint("TOPLEFT", 86, -26)
+	local title = Text(win, 18, ns.NAME)
+	win.title = title
+	title:SetPoint("TOPLEFT", 84, -30)
 	ns.Paint(function(a) title:SetTextColor(a[1], a[2], a[3]) end)
 	local small = Text(win, 11, "BukLasu", 0.62, 0.6, 0.55)
-	small:SetPoint("TOPLEFT", 87, -52)
+	small:SetPoint("TOPLEFT", 85, -52)
 
 	win.tabs = {}
 	for i, t in ipairs(TABS) do
-		local b = ns.Button(win, t[2], 116, function() ns.Open(t[1]) end, 14, 30)
-		b:SetPoint("TOPRIGHT", -44 - (#TABS - i) * 122, -36)
+		local b = ns.Button(win, t[2], 88, function() ns.Open(t[1]) end, 13, 30)
+		b:SetPoint("TOPRIGHT", -44 - (#TABS - i) * 92, -36)
 		win.tabs[t[1]] = b
 	end
 
@@ -361,26 +364,30 @@ local function Create()
 	win.tsm:SetPoint("LEFT", all, "RIGHT", 12, 0)
 	win.tsm:SetWidth(170)
 
-	-- The other two pages are made by their own files.
-	for _, key in ipairs({ "rotation", "options" }) do
+	-- The other pages are made by their own files.
+	for _, key in ipairs({ "guide", "talents", "rotation", "bars", "options" }) do
 		local f = CreateFrame("Frame", nil, win)
 		f:SetAllPoints()
 		f:Hide()
 		win[key] = f
 	end
+	ns.MakeGuide(win.guide, INNER)
+	ns.MakeTalents(win.talents, INNER)
 	ns.MakeRotation(win.rotation, INNER)
+	ns.MakeBars(win.bars, INNER)
 	ns.MakeOptions(win.options, INNER)
 end
 
 function ns.Refresh()
 	if not win or not win:IsShown() then return end
-	if tab == "shop" then Draw() elseif tab == "rotation" then ns.DrawRotation() else ns.DrawOptions() end
+	if tab == "shop" then Draw() elseif tab == "rotation" then ns.DrawRotation() elseif tab == "guide" then ns.DrawGuide() elseif tab == "talents" then ns.DrawTalents()
+	elseif tab == "bars" then ns.DrawBars() else ns.DrawOptions() end
 end
 
 function ns.Open(which)
 	if not ns.Me() then return end
 	if not win then Create() end
-	tab = which or tab or "shop"
+	tab = which or tab or "guide"
 	for _, t in ipairs(TABS) do
 		win[t[1]]:SetShown(t[1] == tab)
 		win.tabs[t[1]].Set(t[1] == tab)
@@ -405,20 +412,21 @@ end
 
 SLASH_BUKLASUSHOPPING1 = "/shop"
 SLASH_BUKLASUSHOPPING2 = "/bshop"
+SLASH_BUKLASUSHOPPING3 = "/path"
 SlashCmdList.BUKLASUSHOPPING = function(msg)
 	msg = (msg or ""):lower():match("%a+")
-	ns.Toggle((msg == "rotation" or msg == "options") and msg or nil)
+	ns.Toggle(({ guide = 1, talents = 1, rotation = 1, bars = 1, options = 1, shop = 1 })[msg or ""] and msg or nil)
 end
 
 function ns.CreateIcon()
 	local feed = LibStub("LibDataBroker-1.1"):NewDataObject(ADDON, {
-		type = "launcher", label = "Shopping", icon = "Interface\\Icons\\INV_Misc_Bag_10_Green",
-		OnClick = function(_, button) if button == "RightButton" then ns.Toggle("rotation") else ns.Toggle("shop") end end,
+		type = "launcher", label = ns.NAME, icon = ns.LOGO,
+		OnClick = function(_, button) if button == "RightButton" then ns.Toggle("shop") else ns.Toggle("guide") end end,
 		OnTooltipShow = function(tip)
 			local plan = ns.GetPlan(ns.Me())
-			tip:SetText("BukLasu Shopping", 1, 0.82, 0.12)
+			tip:SetText("BukLasu " .. ns.NAME, 1, 0.82, 0.12)
 			tip:AddLine(plan.missing > 0 and ("%d things to buy, %s"):format(plan.missing, ns.Money(plan.cost)) or "Everything is bought", 0.95, 0.95, 0.95)
-			tip:AddLine("Left click: shopping. Right click: rotation", 0.7, 0.68, 0.62)
+			tip:AddLine("Left click: guide. Right click: shopping", 0.7, 0.68, 0.62)
 		end,
 	})
 	if feed then LibStub("LibDBIcon-1.0"):Register(ADDON, feed, ns.db.icon) end

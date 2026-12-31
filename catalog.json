@@ -38,12 +38,12 @@
     },
     {
       "id": "buklasu-shopping",
-      "name": "BukLasu Shopping",
+      "name": "BukLasu Path",
       "repo": "buklasu/BukLasu-Addons",
       "asset_prefix": "BukLasuShopping",
       "folders": ["BukLasuShopping"],
       "match": "exact",
-      "description": "Lista zakupów na każdy poziom z cenami z TSM i rotacja w obrazkach. PC i Steam Deck."
+      "description": "Droga od 1 do 60 dla każdej klasy: talenty, rotacja, paski i lista zakupów z cenami z TSM. PC i Steam Deck."
     }
   ]
 }

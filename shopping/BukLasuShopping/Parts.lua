@@ -2,6 +2,9 @@
 local ADDON, ns = ...
 
 local FONT = "Fonts\\FRIZQT__.TTF"
+ns.Face = FONT
+-- What the addon is called and its picture. The folder keeps its old name, so nobody loses their settings.
+ns.NAME, ns.LOGO = "Path", "Interface\\AddOns\\" .. ADDON .. "\\media\\logo"
 local BRONZE = { 0.66, 0.47, 0.26 }
 local made, painted, arts = 0, {}, {}
 ns.QUALITY = { [0] = { 0.62, 0.62, 0.62 }, { 0.95, 0.95, 0.95 }, { 0.12, 1, 0 }, { 0.2, 0.55, 1 }, { 0.72, 0.32, 1 }, { 1, 0.5, 0 } }

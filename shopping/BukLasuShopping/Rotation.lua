@@ -34,22 +34,7 @@ local function Steps(group, char)
 	return out
 end
 
-local BARS = { { 1, "ACTIONBUTTON" }, { 25, "MULTIACTIONBAR3BUTTON" }, { 37, "MULTIACTIONBAR4BUTTON" }, { 49, "MULTIACTIONBAR2BUTTON" }, { 61, "MULTIACTIONBAR1BUTTON" } }
-local function Key(id)
-	if not C_ActionBar or not C_ActionBar.FindSpellActionButtons then return end
-	local name = C_Spell.GetSpellName(id)
-	local info = name and C_Spell.GetSpellInfo(name)
-	local ok, slots = pcall(C_ActionBar.FindSpellActionButtons, info and info.spellID or id)
-	for _, slot in ipairs(ok and type(slots) == "table" and slots or {}) do
-		if ns.Hidden(slot) then return end
-		for _, b in ipairs(BARS) do
-			if slot >= b[1] and slot < b[1] + 12 then
-				local key = GetBindingKey(b[2] .. (slot - b[1] + 1))
-				if key then return GetBindingText and GetBindingText(key, "KEY_", true) or key end
-			end
-		end
-	end
-end
+local function Key(id) return ns.KeyOf(id) end
 
 -- The rotation of the chosen build; a build without one shows the leveling one of its class.
 local function Data(char)

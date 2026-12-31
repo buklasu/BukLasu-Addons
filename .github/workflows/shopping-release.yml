@@ -1,4 +1,4 @@
-name: Release BukLasu Shopping
+name: Release BukLasu Path
 
 # A new version in shopping/BukLasuShopping/BukLasuShopping.toc publishes the addon as shopping-v<version>.
 # It is never the "latest" release: the Decky plugin installs from that one.
@@ -34,4 +34,4 @@ jobs:
           (cd shopping && zip -r "$zip" BukLasuShopping)
           printf '## Zmiany\n- %s\n\nPo aktualizacji wyłącz i włącz grę ponownie.\n\n<!-- restart: yes -->\n' "$(git log -1 --pretty='%s')" > "$RUNNER_TEMP/notes.md"
           gh release create "$tag" "$zip" --target "$GITHUB_SHA" \
-            --title "BukLasu Shopping v$version" --notes-file "$RUNNER_TEMP/notes.md" --latest=false
+            --title "BukLasu Path v$version" --notes-file "$RUNNER_TEMP/notes.md" --latest=false

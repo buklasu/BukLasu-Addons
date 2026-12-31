@@ -19,7 +19,7 @@ ns.CLASSNAMES = { DRUID = "Druid", HUNTER = "Hunter", MAGE = "Mage", PALADIN = "
 ns.CLASSORDER = { "DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR" }
 
 function ns.Hidden(v) return issecretvalue and issecretvalue(v) or false end
-function ns.Say(text) print("|cff73b8ffShopping|r: " .. text) end
+function ns.Say(text) print("|cff73b8ff" .. ns.NAME .. "|r: " .. text) end
 
 ---------------------------------------------------------------
 -- Characters
@@ -318,7 +318,13 @@ handlers.PLAYER_EQUIPMENT_CHANGED = See
 handlers.PLAYERBANKSLOTS_CHANGED = See
 handlers.PLAYER_MONEY = See
 handlers.SKILL_LINES_CHANGED = See
-handlers.SPELLS_CHANGED = function() if ns.RefreshRotation then ns.RefreshRotation() end end
+handlers.SPELLS_CHANGED = function() if ns.RefreshRotation then ns.RefreshRotation() end ns.Changed() end
+handlers.TRAIT_CONFIG_UPDATED = function() ns.Changed() end
+handlers.ACTIONBAR_SLOT_CHANGED = handlers.TRAIT_CONFIG_UPDATED
+handlers.UPDATE_BONUS_ACTIONBAR = handlers.TRAIT_CONFIG_UPDATED
+handlers.UPDATE_BINDINGS = handlers.TRAIT_CONFIG_UPDATED
+handlers.ACTIVE_TALENT_GROUP_CHANGED = function() C_Timer.After(1.5, function() if not InCombatLockdown() then ns.FollowSpec() end end) end
+handlers.PLAYER_TALENT_UPDATE = handlers.TRAIT_CONFIG_UPDATED
 handlers.PLAYER_UPDATE_RESTING = function() C_Timer.After(2, Remind) end
 
 function handlers.AUCTION_HOUSE_SHOW()

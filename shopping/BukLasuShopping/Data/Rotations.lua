@@ -920,6 +920,7 @@ ns.ROTATIONS = {
 					{ 8042, "Gdy masz manę, najlepiej zaraz po Stormstrike.", "Od razu rani i przerywa wrogowi czar.", level = 4 }, -- Earth Shock
 				},
 				{ "Gdy się przyda",
+					{ 425336, "Na mocnych wrogów i na kilku naraz.", "Przez 25 sekund bijesz dużo szybciej.", talent = true }, -- Rage of the Farseer
 					{ 3599, "Na mocnych wrogów, na początku.", "Totem, który przez 30 sekund strzela ogniem w pobliskiego wroga.", level = 10 }, -- Searing Totem
 					{ 8075, "Gdy bijesz dłużej w jednym miejscu.", "Totem, który daje tobie i grupie więcej siły.", level = 10 }, -- Strength of Earth Totem
 				},
@@ -1021,6 +1022,7 @@ ns.ROTATIONS = {
 					{ 5019, "Mniej więcej do 30 poziomu: gdy reszta już działa. Potem na dobicie.", "Strzela różdżką za darmo, bez many." }, -- Shoot
 				},
 				{ "Gdy się przyda",
+					{ 18288, "Tuż przed Bane of Agony, zawsze, gdy jest gotowe.", "Następny Bane of Agony jest o połowę mocniejszy.", talent = true }, -- Amplify Curse
 					{ 1454, "Gdy masz mało many i dużo życia.", "Zamienia twoje życie na manę.", level = 6 }, -- Life Tap
 					{ 1120, "Na dobicie, gdy brakuje ci Soul Shardów.", "Rani przez 15 sekund i daje Soul Shard, gdy wróg padnie.", level = 10 }, -- Drain Soul
 					{ 5782, "Na drugiego wroga. Najpierw daj mu Corruption i Bane of Agony, potem bij pierwszego.", "Wróg ucieka w strachu do 10 sekund. Tylko jeden naraz.", level = 8 }, -- Fear
@@ -1139,7 +1141,8 @@ ns.ROTATIONS = {
 					{ 5308, "Zawsze, gdy wróg ma mniej niż 20% życia.", "Bardzo mocny cios. Działa tylko na wroga poniżej 20% życia.", level = 24 }, -- Execute
 					{ 772, "Gdy wróg nie krwawi, a pożyje jeszcze chwilę.", "Wróg krwawi i traci życie co kilka sekund.", level = 4 }, -- Rend
 					{ 12294, "Zawsze, gdy jest gotowy.", "Najmocniejszy cios bronią. Wróg gorzej się leczy przez 10 sekund.", talent = true }, -- Mortal Strike
-					{ 7384, "Gdy się podświetli, czyli gdy wróg zrobi unik.", "Mocny cios, którego nie da się uniknąć. Działa w Battle Stance.", level = 12 }, -- Overpower
+					{ 7384, "Gdy się podświetli. Z talentem Bloodthrill co chwilę, gdy wróg ma na sobie Rend.", "Mocny cios, którego nie da się uniknąć. Działa w Battle Stance.", level = 12 }, -- Overpower
+					{ 1310222, "Gdy brakuje ci rage, bo go daje.", "Daje 15 rage i rani. Raz na 15 sekund.", talent = true }, -- Spearing Strike
 					{ 1240193, "Tylko z talentem Improved Slam, gdy reszta się odnawia.", "Mocny cios, który rzuca się półtorej sekundy.", level = 20 }, -- Slam
 					{ 78, "Gdy masz 40 rage albo więcej.", "Mocniejszy cios bronią. Robi dużo threatu." }, -- Heroic Strike
 				},
