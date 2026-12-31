@@ -8,6 +8,7 @@ World of Warcraft (WoW Forever) addon: what to buy at every level, and the rotat
 - Every character has its own list, so you can shop on the main one for the others.
 - Every class and every talent build, also classes you do not play yet: pick one from the list and set its level.
 - The rotation of each build: what to press, when and why (in Polish).
+- With AllClassPlan installed, the build here and the talent plan there always go together, whichever of the two you change.
 - `/shop` opens it, `/shop rotation` shows the rotation.
 
 Item data is made from [Zenial Gear Data](https://github.com/ZenialAddons/Zenial-Gear-Data) (GPL-3.0), so this addon is GPL-3.0 too, see `LICENSE`.

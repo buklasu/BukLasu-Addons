@@ -284,6 +284,7 @@ function handlers.PLAYER_LOGIN()
 	ns.CreateIcon()
 	if ns.db.bar then ns.ShowBar(true) end
 	C_Timer.After(12, Remind)
+	C_Timer.After(5, ns.WatchTalentPlan)
 end
 
 function handlers.PLAYER_LEVEL_UP(level)

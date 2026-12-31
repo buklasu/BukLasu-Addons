@@ -246,7 +246,7 @@ local function Builds()
 	for _, b in ipairs(ns.CLASSES[char.class].builds) do
 		for _, h in ipairs(b.hands) do
 			local word = h == "2h" and "two-hander" or h == "dual" and "two weapons" or h == "shield" and "shield" or "off hand item"
-			out[#out + 1] = { #b.hands > 1 and ("%s, %s"):format(b.name, word) or b.name, function() char.build, char.style, char.pick = b.id, h, {} ns.Changed() ns.RefreshRotation() end,
+			out[#out + 1] = { #b.hands > 1 and ("%s, %s"):format(b.name, word) or b.name, function() char.build, char.style, char.pick = b.id, h, {} ns.Changed() ns.RefreshRotation() ns.SetTalentPlan(char) end,
 				ns.Build(char) == b and ns.Style(char) == h }
 		end
 	end
@@ -270,7 +270,7 @@ function ns.WhyTip(frame)
 		for i = 1, math.min(9, #list) do GameTooltip:AddLine(("%s: %s"):format(list[i][1], tostring(list[i][2])), 0.95, 0.95, 0.95) end
 		GameTooltip:AddLine(ns.Level(char) >= 60 and "Level 60, from fight simulators." or build.role == "heal" and "At your level, for healing dungeons, from a fight simulator." or build.role == "tank" and "At your level, for tanking dungeons, from a fight simulator."
 			or "At your level, for questing alone, from a fight simulator.", 0.7, 0.68, 0.62, true)
-		GameTooltip:AddLine("Click to change the build.", 0.5, 0.9, 0.5)
+		GameTooltip:AddLine("Click to change the build." .. (char == ns.Me() and AllClassPlanDB and " Your talent plan in AllClassPlan changes with it." or ""), 0.5, 0.9, 0.5, true)
 		GameTooltip:Show()
 	end)
 	frame:HookScript("OnLeave", function() GameTooltip:Hide() end)
