@@ -58,7 +58,8 @@ end
 -- The yes button is a secure one that types /reload: a plain button's reload does
 -- nothing when the pad's cursor presses it. before: what to do first.
 local ask
-function ns.Ask(text, yes, before)
+-- no, refuse: the other button's text and what it does; "Later" and nothing if left out.
+function ns.Ask(text, yes, before, no, refuse)
 	if not ask then
 		ask = window("BukLasuSetupAsk", 430, 150, "FULLSCREEN_DIALOG")
 		ask.text = ask:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
@@ -76,7 +77,11 @@ function ns.Ask(text, yes, before)
 			if first and not InCombatLockdown() then first() end
 		end)
 		ask.yes:SetPoint("BOTTOMRIGHT", ask, "BOTTOM", -6, 24)
-		ask.CloseButton = button(ask, "Later", 160, function() if not InCombatLockdown() then ask:Hide() end end)
+		ask.CloseButton = button(ask, "Later", 160, function()
+			if InCombatLockdown() then return end
+			ask:Hide()
+			if ask.refuse then ask.refuse() end
+		end)
 		ask.CloseButton:SetPoint("BOTTOMLEFT", ask, "BOTTOM", 6, 24)
 		ns.UsePad(ask, function() return { ask.yes, ask.CloseButton } end)
 		-- A window with a secure button cannot be touched in combat: it steps aside.
@@ -93,7 +98,8 @@ function ns.Ask(text, yes, before)
 		end)
 	end
 	if InCombatLockdown() then return ns.Say("wait until combat ends") end
-	ask.before = before
+	ask.before, ask.refuse = before, refuse
+	ask.CloseButton:SetText(no or "Later")
 	ask.text:SetText(text)
 	ask.yes:SetText(yes)
 	ask:ClearAllPoints()

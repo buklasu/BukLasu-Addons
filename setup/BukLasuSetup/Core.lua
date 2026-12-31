@@ -1,10 +1,12 @@
--- One character is the main one. Every other character starts once with a copy of
--- its addon list, game options, windows and interface, and is on its own from then on.
+-- One character is the main one. A new character is offered, once, a copy of its addon
+-- list, game options, windows and interface, and is on its own from then on. Others are
+-- never asked; the menu copies whenever the player wants it.
 -- Skills, action bar contents, key bindings and macros are never touched.
 local ADDON, ns = ...
 
 local MAIN_NAME = "^Taxiportal"   -- picked by itself the first time
 local MAX_LEVEL = 60
+local NEW_LEVEL = 10   -- up to here a character counts as new
 
 -- Addons that only make sense for some classes.
 local ONLY = {
@@ -150,8 +152,6 @@ end
 ---------------------------------------------------------------
 -- Copying it here
 ---------------------------------------------------------------
-local function askReload(text) ns.Ask(text, "Reload now") end
-
 -- Returns how many things changed.
 local function apply()
 	local before = { addons = {}, cvars = {}, layout = ns.LayoutName(), layoutText = ns.LayoutText(), pad = ns.PadBars() }
@@ -183,7 +183,7 @@ local function apply()
 	if ns.ApplyLayout(db.main.layout) or ns.OwnLayout() then count = count + 1 end
 	if ns.GivePadBars(db.main.pad) then count = count + 1 end
 	ns.HidePadExp()
-	char.asked = count > 0 or nil   -- one question is enough: the next login asks nothing
+	char.asked = nil
 	char.done, char.off = true, nil
 	char.before = before
 	note()
@@ -245,8 +245,6 @@ end
 local function atLogin()
 	if debugging() then return end
 	local back = bringBack()
-	local asked = char.asked
-	char.asked = nil
 	if not db.main and (UnitName("player") or ""):find(MAIN_NAME) then remember() end
 	if not db.main then
 		return ns.Say("log in to your main character once, or make this one the main in the BukLasu window at the map")
@@ -255,20 +253,23 @@ local function atLogin()
 		char.done = true
 		remember()
 		ns.RememberLayout(db.main)
-	elseif not char.done then
-		if apply() > 0 then
-			return askReload("This character starts like " .. (db.main.name or "the main one") .. ". From now on it keeps its own settings.")
-		end
 	else
-		ns.HidePadExp()
-		if not asked then
+		if not char.done and UnitLevel("player") <= NEW_LEVEL then
+			-- Until it is answered; both answers are for good.
+			ns.Ask("Start this new character like " .. (db.main.name or "the main one") .. "?", "Yes, take it", apply, "No, thanks", function()
+				char.done = true
+				note()
+			end)
+		else
+			char.done = true   -- one that was already played is never asked: the menu copies when he wants it
+		end
+		if char.done then
+			ns.HidePadExp()
 			ns.OwnLayout()   -- quietly: the game turns a layout on by itself, no reload needed
-			local bars = not char.pad and ns.GivePadBars(db.main.pad)
-			if bars then return askReload("The window layout of this character is ready.") end
 		end
 	end
 	note()
-	if back > 0 and not asked then askReload("Another character had switched some addons here. They are back.") end
+	if back > 0 then ns.Say("another character had switched some addons here, they are back after the next reload") end
 end
 
 frame:RegisterEvent("ADDON_LOADED")
