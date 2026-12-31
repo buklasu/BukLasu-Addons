@@ -113,7 +113,7 @@ ns.PAGES = {
 		head("Button at the map"),
 		toggle("icon", "show", "Show the button", true, "Without it the menu opens with /buk"),
 		toggle("icon", "lock", "Lock its place", false),
-		choice("menu", "right", "Right click opens", { { "none", "Nothing" }, { "taxi", "Taxi Portal" }, { "eui", "EllesmereUI" }, { "edges", "Window edges on / off" }, { "reload", "Reload interface" } }, "edges"),
+		choice("menu", "right", "Right click opens", { { "none", "Nothing" }, { "taxi", "Taxi Portal" }, { "shop", "Shopping" }, { "eui", "EllesmereUI" }, { "edges", "Window edges on / off" }, { "reload", "Reload interface" } }, "edges"),
 		button("lookToItems", "Copy", "Same style on item windows"),
 	} },
 	{ id = "windows", group = "Windows", icon = 3, title = "Game windows", sub = "Every window at once: size, edges and how you grab them", need = "win", preview = "window", rows = {

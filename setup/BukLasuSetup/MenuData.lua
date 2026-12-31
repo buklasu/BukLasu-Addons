@@ -225,7 +225,7 @@ ns.RUN = {
 -- The map button's right click.
 function ns.RightClick()
 	local what = ns.MenuDB().right
-	if what == "taxi" or what == "eui" then
+	if what == "taxi" or what == "shop" or what == "eui" then
 		for _, a in ipairs(ns.ADDONS) do
 			if a.id == what then local open = a[3]() if open then open() end end
 		end
