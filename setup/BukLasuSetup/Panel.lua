@@ -17,12 +17,12 @@ local function taxiPortal()
 end
 
 local function shopping()
-	return BukLasuShopping and BukLasuShopping.Open and function() BukLasuShopping.Open("shop") end
+	return BukLasuShopping and BukLasuShopping.Open and function() BukLasuShopping.Open(BukLasuShopping.GUIDE and "guide" or "shop") end
 end
 
 ns.ADDONS = {
 	{ "Taxi Portal", "Shop, prices, conversations", taxiPortal, id = "taxi" },
-	{ "BukLasu Shopping", "What to buy, prices, rotation", shopping, id = "shop" },
+	{ "BukLasu Path", "Talents, rotation, bars, shopping", shopping, id = "shop" },
 	{ "BukLasu Windows", "Window sizes, item windows, fonts", function() return slash("BUKLASUWINDOWS") end, id = "win", page = "windows" },
 	{ "BukLasu Ellesmere", "Unit frames, map, action bars", function() return slash("BUKLASUELLESMERE") end, id = "elles", page = "frames" },
 	{ "EllesmereUI", "Bars, frames, map, chat and the rest", function() return slash("EUIOPTIONS") end, id = "eui" },
