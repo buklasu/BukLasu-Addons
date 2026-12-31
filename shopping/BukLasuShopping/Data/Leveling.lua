@@ -1,0 +1,220 @@
+-- What one point of each stat is worth below level 60, per ten levels, from the PoleSim fight simulator
+-- (github.com/petllama/polesim-gear 1.1.1, GPL-3.0; built on wowsims, MIT). Damage builds: questing alone. Tanks and healers: dungeons.
+-- at, oat, rat: the weapon speed the simulator used; speed, ospeed, rspeed: what a second more is worth.
+local _, ns = ...
+ns.LEVELING = {
+	DRUID = {
+		["balance"] = {
+			{ 19, { ar = 0.015, barmor = 0.015, crit = 0.32, hit = 0.72, hp = 0.027, int = 0.19, mp5 = 0.44, scrit = 0.32, sp = 1, sp_arcane = 0.16, sp_nature = 0.84, spi = 0.044, sta = 0.28 } },
+			{ 29, { ar = 0.0066, barmor = 0.0066, crit = 0.76, hit = 0.29, hp = 0.013, int = 0.18, mp5 = 0.41, scrit = 0.76, sp = 1, sp_arcane = 0.89, sp_nature = 0.089, spi = 0.13, sta = 0.16 } },
+			{ 39, { ar = 0.0024, barmor = 0.0024, crit = 1.5, hit = 0.39, hp = 0.0069, int = 0.24, mp5 = 0.55, scrit = 1.5, sp = 1, sp_arcane = 0.67, sp_nature = 0.29, spi = 0.15, sta = 0.092 } },
+			{ 49, { ar = 0.0066, barmor = 0.0066, crit = 2.3, hit = 0.6, hp = 0.0081, int = 0.12, mp5 = 0.49, scrit = 2.3, sp = 1, sp_arcane = 0.65, sp_nature = 0.36, spi = 0.15, sta = 0.11 } },
+			{ 59, { ar = 0.006, barmor = 0.006, crit = 2.9, hit = 0.84, hp = 0.0084, int = 0.082, mp5 = 0.45, scrit = 2.9, sp = 1, sp_arcane = 0.62, sp_nature = 0.38, spi = 0.2, sta = 0.12 } },
+		},
+		["restoration"] = {
+			{ 19, { crit = 0.99, heal = 1, hp = 0.025, int = 1.4, mp5 = 2, scrit = 0.99, sp = 1, spi = 0.42, sta = 0.25 } },
+			{ 29, { crit = 2, heal = 1, hp = 0.017, int = 1.7, mp5 = 2.4, scrit = 2, sp = 1, spi = 0.78, sta = 0.25 } },
+			{ 39, { crit = 3, heal = 1, hp = 0.017, int = 1.9, mp5 = 2.6, scrit = 3, sp = 1, spi = 1.1, sta = 0.25 } },
+			{ 49, { crit = 2.5, heal = 1, hp = 0.017, int = 1.1, mp5 = 1.5, scrit = 2.5, sp = 1, spi = 1.5, sta = 0.25 } },
+			{ 59, { crit = 2.2, heal = 1, hp = 0.017, int = 1.2, mp5 = 1.6, scrit = 2.2, sp = 1, spi = 1.7, sta = 0.25 } },
+		},
+		["feral-cat"] = {
+			{ 19, { agi = 0.2, ap = 0.5, ar = 0.03, barmor = 0.03, crit = 1.6, dodge = 0.34, dps = 7, fap = 0.5, hit = 2, hp = 0.024, int = 0.17, mp5 = 0.34, odps = 3.5, spi = 0.38, sta = 0.27, str = 1 } },
+			{ 29, { agi = 0.75, ap = 0.5, ar = 0.011, barmor = 0.011, crit = 3, dodge = 0.44, dps = 5.8, fap = 0.5, hit = 2.2, hp = 0.0027, int = 0.022, mp5 = 0.072, odps = 2.9, spi = 0.26, sta = 0.04, str = 1 } },
+			{ 39, { agi = 0.9, ap = 0.5, ar = 0.01, barmor = 0.01, crit = 4.9, dodge = 0.48, dps = 5.2, fap = 0.5, hit = 3.2, hp = 0.0027, int = 0.01, mp5 = 0.09, odps = 2.6, spi = 0.24, sta = 0.04, str = 1 } },
+			{ 49, { agi = 1.1, ap = 0.5, ar = 0.016, barmor = 0.016, crit = 7.2, dodge = 1, dps = 4.8, fap = 0.5, hit = 4.2, hp = 0.031, mp5 = 0.78, odps = 2.4, spi = 0.41, sta = 0.41, str = 1 } },
+			{ 59, { agi = 1.1, ap = 0.45, ar = 0.02, barmor = 0.02, crit = 9.2, dodge = 1.4, dps = 4.3, fap = 0.45, hit = 4.9, hp = 0.042, int = 0.068, mp5 = 0.84, odps = 2.15, spi = 0.39, sta = 0.61, str = 1 } },
+		},
+		["feral-bear"] = {
+			{ 19, { agi = 0.11, ap = 0.11, ar = 0.044, barmor = 0.044, crit = 0.39, def = 0.056, dodge = 0.5, dps = 1.5, fap = 0.11, hit = 0.43, hp = 0.1, odps = 0.75, sta = 1, str = 0.21 } },
+			{ 29, { agi = 0.17, ap = 0.12, ar = 0.049, barmor = 0.049, crit = 0.91, def = 0.099, dodge = 0.86, dps = 1.1, fap = 0.12, hit = 0.99, hp = 0.067, odps = 0.55, sta = 1, str = 0.24 } },
+			{ 39, { agi = 0.27, ap = 0.12, ar = 0.056, barmor = 0.056, crit = 2, def = 0.15, dodge = 1.3, dps = 1.2, fap = 0.12, hit = 1.5, hp = 0.067, odps = 0.6, sta = 1, str = 0.24 } },
+			{ 49, { agi = 0.35, ap = 0.11, ar = 0.081, barmor = 0.081, crit = 2.7, def = 0.24, dodge = 1.8, dps = 1.1, fap = 0.11, hit = 2.4, hp = 0.067, odps = 0.55, sta = 1, str = 0.21 } },
+			{ 59, { agi = 0.36, ap = 0.12, ar = 0.081, barmor = 0.081, crit = 3.4, def = 0.25, dodge = 2.1, dps = 1.1, fap = 0.12, hit = 3.1, hp = 0.067, odps = 0.55, sta = 1, str = 0.23 } },
+		},
+	},
+	HUNTER = {
+		["beast-mastery"] = {
+			{ 19, { agi = 1, ap = 0.0021, ar = 0.0006, barmor = 0.0006, crit = 2, dps = 0.029, hit = 2.3, hp = 0.015, int = 0.27, mp5 = 0.9, odps = 0.0145, rap = 0.41, rat = 2.15, rdps = 3.6, rspeed = -1.1, spi = 0.35, sta = 0.15 } },
+			{ 29, { agi = 1, ap = 0.0018, ar = 0.0006, barmor = 0.0006, crit = 3.4, dps = 0.19, hit = 4.2, hp = 0.01, int = 0.25, mp5 = 0.9, odps = 0.095, rap = 0.41, rdps = 4.1, spi = 0.35, sta = 0.15 } },
+			{ 39, { agi = 1, ap = 0.0006, ar = 0.0006, barmor = 0.0006, crit = 4.8, dps = 0.23, hit = 5.5, hp = 0.01, int = 0.29, mp5 = 0.9, odps = 0.115, rap = 0.41, rat = 2.5, rdps = 4.1, rspeed = 1.5, spi = 0.35, sta = 0.15 } },
+			{ 49, { agi = 1, ap = 0.0012, ar = 0.0006, barmor = 0.0006, crit = 8.1, dps = 0.21, hit = 8, hp = 0.01, int = 0.31, mp5 = 0.9, odps = 0.105, rap = 0.39, rat = 2.3, rdps = 3.5, rspeed = 3.1, spi = 0.35, sta = 0.15 } },
+			{ 59, { agi = 1, ap = 0.0012, ar = 0.0006, barmor = 0.0006, crit = 10, dps = 0.22, hit = 10, hp = 0.01, int = 0.5, mp5 = 0.9, odps = 0.11, rap = 0.39, rdps = 3.6, spi = 0.35, sta = 0.15 } },
+		},
+		["marksmanship"] = {
+			{ 19, { agi = 1, ap = 0.003, ar = 0.0006, barmor = 0.0006, crit = 2, dps = 0.04, hit = 2.2, hp = 0.015, int = 0.4, mp5 = 0.9, odps = 0.02, rap = 0.41, rat = 2.15, rdps = 3.4, rspeed = 0.4, spi = 0.35, sta = 0.15 } },
+			{ 29, { agi = 1, ap = 0.0051, ar = 0.0006, barmor = 0.0006, crit = 3.7, dps = 0.072, hit = 4.5, hp = 0.01, int = 0.5, mp5 = 0.9, odps = 0.036, rap = 0.4, rat = 2.4, rdps = 3.7, rspeed = 3.7, spi = 0.35, sta = 0.15 } },
+			{ 39, { agi = 1, ap = 0.0078, ar = 0.0006, barmor = 0.0006, crit = 5.6, dps = 0.11, hit = 6.2, hp = 0.01, int = 0.5, mp5 = 0.9, odps = 0.055, rap = 0.39, rat = 2.5, rdps = 3.7, rspeed = 13, spi = 0.35, sta = 0.15 } },
+			{ 49, { agi = 1, ap = 0.011, ar = 0.0006, barmor = 0.0006, crit = 8.1, dps = 0.17, hit = 8.3, hp = 0.01, int = 0.5, mp5 = 0.9, odps = 0.085, rap = 0.38, rat = 2.3, rdps = 3.4, rspeed = 4.6, spi = 0.35, sta = 0.15 } },
+			{ 59, { agi = 1, ap = 0.011, ar = 0.0006, barmor = 0.0006, crit = 10, dps = 0.36, hit = 10, hp = 0.01, int = 0.5, mp5 = 0.9, odps = 0.18, rap = 0.38, rat = 2.45, rdps = 3.3, rspeed = -2.7, spi = 0.35, sta = 0.15 } },
+		},
+		["survival"] = {
+			{ 19, { agi = 1, ap = 0.0033, ar = 0.0006, barmor = 0.0006, crit = 2, dps = 0.045, hit = 2.3, hp = 0.015, int = 0.29, mp5 = 0.9, odps = 0.0225, rap = 0.41, rat = 2.15, rdps = 3.5, rspeed = 0.96, spi = 0.35, sta = 0.15 } },
+			{ 29, { agi = 1, ap = 0.0033, ar = 0.0006, barmor = 0.0006, crit = 3.3, dps = 0.043, hit = 1.5, hp = 0.01, int = 0.19, mp5 = 0.9, odps = 0.0215, rap = 0.41, rat = 2.4, rdps = 4, rspeed = 5.8, spi = 0.35, sta = 0.15 } },
+			{ 39, { agi = 1, ap = 0.0048, ar = 0.0006, barmor = 0.0006, crit = 4.9, dps = 0.066, hit = 1.9, hp = 0.01, int = 0.26, mp5 = 0.9, odps = 0.033, rap = 0.4, rat = 2.5, rdps = 4, rspeed = 6.3, spi = 0.35, sta = 0.15 } },
+			{ 49, { agi = 1, ap = 0.0072, ar = 0.0006, barmor = 0.0006, crit = 6.3, dps = 0.1, hit = 2.2, hp = 0.01, int = 0.27, mp5 = 0.9, odps = 0.05, rap = 0.34, rat = 2.3, rdps = 3.2, rspeed = 0.26, spi = 0.35, sta = 0.15 } },
+			{ 59, { agi = 1, ap = 0.0045, ar = 0.0006, barmor = 0.0006, crit = 7.5, dps = 0.19, hit = 2.7, hp = 0.01, int = 0.22, mp5 = 0.9, odps = 0.095, rap = 0.35, rat = 2.45, rdps = 3.3, rspeed = -2.6, spi = 0.35, sta = 0.15 } },
+		},
+	},
+	MAGE = {
+		["frost"] = {
+			{ 19, { ar = 0.0024, barmor = 0.0024, crit = 0.45, hit = 0.73, hp = 0.013, int = 0.21, mp5 = 0.38, rdps = 1.2, scrit = 0.45, sp = 1.1, sp_frost = 1, spi = 0.12, sta = 0.15 } },
+			{ 29, { ar = 0.0066, barmor = 0.0066, crit = 1.2, hp = 0.018, int = 0.17, mp5 = 0.5, rdps = 1, scrit = 1.2, sp = 1, sp_frost = 1, spi = 0.15, sta = 0.17 } },
+			{ 39, { ar = 0.0096, barmor = 0.0096, crit = 2.1, hp = 0.029, int = 0.34, mp5 = 0.79, rdps = 0.96, scrit = 2.1, sp = 1, sp_frost = 1, spi = 0.27, sta = 0.33 } },
+			{ 49, { ar = 0.0054, barmor = 0.0054, crit = 3.4, hp = 0.0081, int = 0.49, mp5 = 1.2, rdps = 0.76, scrit = 3.4, sp = 1, sp_frost = 1, spi = 0.53, sta = 0.12 } },
+			{ 59, { ar = 0.0054, barmor = 0.0054, crit = 5.4, hp = 0.0078, int = 0.57, mp5 = 1.6, rdps = 0.57, scrit = 5.4, sp = 1.2, sp_frost = 1, spi = 0.5, sta = 0.11 } },
+		},
+		["fire"] = {
+			{ 19, { ar = 0.003, barmor = 0.003, crit = 0.48, hit = 0.69, hp = 0.0079, int = 0.22, mp5 = 0.37, rdps = 1.1, scrit = 0.48, sp = 1, sp_fire = 1, spi = 0.1, sta = 0.086 } },
+			{ 29, { ar = 0.012, barmor = 0.012, crit = 1.2, hit = 1, hp = 0.033, int = 0.08, mp5 = 0.67, rdps = 1.9, scrit = 1.2, sp = 1, sp_fire = 1, spi = 0.23, sta = 0.35 } },
+			{ 39, { ar = 0.022, barmor = 0.022, crit = 2.5, hit = 1.9, hp = 0.049, int = 0.28, mp5 = 0.46, rdps = 1, scrit = 2.5, sp = 1, sp_fire = 1, spi = 0.27, sta = 0.51 } },
+			{ 49, { ar = 0.021, barmor = 0.021, crit = 3.2, hit = 2.5, hp = 0.054, int = 0.41, mp5 = 0.92, rdps = 1.2, scrit = 3.2, sp = 1.1, sp_fire = 1, spi = 0.38, sta = 0.64 } },
+			{ 59, { ar = 0.019, barmor = 0.019, crit = 3.7, hit = 2.5, hp = 0.048, int = 0.5, mp5 = 0.91, rdps = 1, scrit = 3.7, sp = 1.1, sp_fire = 1, spi = 0.41, sta = 0.6 } },
+		},
+		["arcane"] = {
+			{ 19, { ar = 0.0003, barmor = 0.0003, crit = 0.77, hit = 0.76, hp = 0.0052, int = 0.21, mp5 = 0.85, rdps = 1.2, scrit = 0.77, sp = 1.3, sp_arcane = 1, spi = 0.32, sta = 0.051 } },
+			{ 29, { crit = 1.1, hit = 1.6, hp = 0.011, int = 0.53, mp5 = 0.92, rdps = 1.1, scrit = 1.1, sp = 1.1, sp_arcane = 1, spi = 0.32, sta = 0.16 } },
+			{ 39, { ar = 0.0054, barmor = 0.0054, crit = 2.5, hit = 1, hp = 0.02, int = 0.64, mp5 = 1.1, rdps = 0.22, scrit = 2.5, sp = 1.1, sp_arcane = 1, spi = 0.6, sta = 0.3 } },
+			{ 49, { ar = 0.0048, barmor = 0.0048, crit = 3.6, hit = 1.2, hp = 0.018, int = 0.67, mp5 = 1.3, rdps = 0.19, scrit = 3.6, sp = 1.1, sp_arcane = 1, spi = 0.67, sta = 0.29 } },
+			{ 59, { ar = 0.009, barmor = 0.009, crit = 5.5, hit = 0.88, hp = 0.019, int = 0.95, mp5 = 1.3, rdps = 0.25, scrit = 5.5, sp = 1, sp_arcane = 1, spi = 0.72, sta = 0.29 } },
+		},
+	},
+	PALADIN = {
+		["holy"] = {
+			{ 19, { crit = 1.2, heal = 1, hp = 0.025, int = 1.3, mp5 = 1.9, scrit = 1.2, sp = 1, spi = 0.43, sta = 0.25 } },
+			{ 29, { crit = 1.8, heal = 1, hp = 0.017, int = 1.2, mp5 = 1.7, scrit = 1.8, sp = 1, spi = 0.46, sta = 0.25 } },
+			{ 39, { crit = 2.7, heal = 1, hp = 0.017, int = 0.96, mp5 = 1.3, scrit = 2.7, sp = 1, spi = 0.33, sta = 0.25 } },
+			{ 49, { crit = 6.1, heal = 1, hp = 0.017, int = 1.2, mp5 = 1.6, scrit = 6.1, sp = 1, spi = 0.38, sta = 0.25 } },
+			{ 59, { crit = 11, heal = 1, hp = 0.017, int = 1.5, mp5 = 1.9, scrit = 11, sp = 1, spi = 0.49, sta = 0.25 } },
+		},
+		["retribution"] = {
+			{ 19, { agi = 0.39, ap = 0.5, ar = 0.017, at = 3, barmor = 0.017, crit = 2.1, dps = 6.4, hit = 2.5, hp = 0.037, int = 0.019, mp5 = 0.035, odps = 3.2, scrit = 0.04, sp = 0.98, sp_holy = 0.98, speed = 8.1, spi = 0.13, sta = 0.41, str = 1 } },
+			{ 29, { agi = 0.46, ap = 0.5, ar = 0.021, at = 3.4, barmor = 0.021, crit = 3.2, dps = 7, hit = 4.7, hp = 0.052, int = 0.014, mp5 = 0.15, odps = 3.5, scrit = 0.15, sp = 1, sp_holy = 1, speed = 24, spi = 0.18, sta = 0.64, str = 1 } },
+			{ 39, { agi = 0.62, ap = 0.5, ar = 0.022, at = 3, barmor = 0.022, crit = 6.1, dps = 6.7, hit = 6.4, hp = 0.049, int = 0.058, mp5 = 0.69, odps = 3.35, scrit = 0.24, sp = 1, sp_holy = 1, speed = 33, spi = 0.31, sta = 0.62, str = 1 } },
+			{ 49, { agi = 0.76, ap = 0.46, ar = 0.016, at = 2.8, barmor = 0.016, crit = 10, dps = 6.3, hit = 9.4, hp = 0.039, int = 0.81, mp5 = 0.89, odps = 3.15, scrit = 0.3, sp = 1.3, sp_holy = 1.3, speed = 48, spi = 0.5, sta = 0.49, str = 1 } },
+			{ 59, { agi = 0.88, ap = 0.46, ar = 0.022, at = 3.3, barmor = 0.022, crit = 13, dps = 6.4, hit = 12, hp = 0.049, int = 0.9, mp5 = 0.85, odps = 3.2, scrit = 0.44, sp = 1.2, sp_holy = 1.2, speed = 47, spi = 0.35, sta = 0.64, str = 1 } },
+		},
+		["protection"] = {
+			{ 19, { agi = 0.19, ap = 0.097, ar = 0.018, at = 2.3, barmor = 0.018, block = 0.19, bv = 0.096, crit = 0.49, def = 0.11, dodge = 0.61, dps = 1.4, hit = 0.52, hp = 0.1, odps = 0.7, parry = 0.78, sp = 0.33, sp_holy = 0.33, speed = 2.3, sta = 1, str = 0.2 } },
+			{ 29, { agi = 0.22, ap = 0.071, ar = 0.021, at = 2.85, barmor = 0.021, block = 0.26, bv = 0.36, crit = 0.61, def = 0.18, dodge = 0.99, dps = 1, hit = 0.69, hp = 0.067, int = 0.027, odps = 0.5, parry = 1.2, scrit = 0.11, sp = 0.41, sp_holy = 0.41, speed = 2.3, sta = 1, str = 0.15 } },
+			{ 39, { agi = 0.25, ap = 0.071, ar = 0.025, at = 2.1, barmor = 0.025, block = 0.44, bv = 0.55, crit = 0.83, def = 0.24, dodge = 1.4, dps = 0.96, hit = 0.68, hp = 0.067, int = 0.081, mp5 = 0.24, odps = 0.48, parry = 1.6, scrit = 0.19, sp = 0.43, sp_holy = 0.43, speed = 3.8, sta = 1, str = 0.16 } },
+			{ 49, { agi = 0.28, ap = 0.049, ar = 0.025, at = 2.4, barmor = 0.025, block = 1.5, bv = 1.6, crit = 0.87, def = 0.44, dodge = 2.6, dps = 0.69, hit = 0.91, hp = 0.067, odps = 0.345, parry = 2.7, scrit = 0.2, sp = 0.34, sp_holy = 0.34, speed = 4.5, sta = 1, str = 0.16 } },
+			{ 59, { agi = 0.28, ap = 0.054, ar = 0.027, at = 2.3, barmor = 0.027, block = 2, bv = 1.7, crit = 1.1, def = 0.51, dodge = 3.1, dps = 0.76, hit = 0.83, hp = 0.067, int = 0.03, mp5 = 0.041, odps = 0.38, parry = 3.1, scrit = 0.31, sp = 0.32, sp_holy = 0.32, speed = 11, sta = 1, str = 0.17 } },
+		},
+	},
+	PRIEST = {
+		["shadow"] = {
+			{ 19, { ar = 0.0066, barmor = 0.0066, crit = 0.93, hit = 1.1, hp = 0.03, int = 0.074, mp5 = 0.17, rdps = 7.7, scrit = 0.93, sp = 1.2, sp_shadow = 1, spi = 0.079, sta = 0.41 } },
+			{ 29, { ar = 0.012, barmor = 0.012, crit = 1.6, hit = 1.7, hp = 0.024, int = 0.078, mp5 = 0.28, rdps = 6.9, scrit = 1.6, sp = 1, sp_shadow = 1, spi = 0.22, sta = 0.33 } },
+			{ 39, { ar = 0.0066, barmor = 0.0066, crit = 2.3, hit = 3.7, hp = 0.019, int = 0.12, mp5 = 0.51, rdps = 5.8, scrit = 2.3, sp = 1, sp_shadow = 1, spi = 0.34, sta = 0.26 } },
+			{ 49, { ar = 0.0084, barmor = 0.0084, crit = 4.5, hit = 0.39, hp = 0.0075, int = 0.49, mp5 = 1.3, rdps = 0.058, scrit = 4.5, sp = 1, sp_shadow = 1, spi = 0.53, sta = 0.12 } },
+			{ 59, { ar = 0.0024, barmor = 0.0024, crit = 5.6, hit = 0.54, hp = 0.0066, int = 0.38, mp5 = 1.4, rdps = 0.043, scrit = 5.6, sp = 1, sp_shadow = 1, spi = 0.6, sta = 0.099 } },
+		},
+		["holy"] = {
+			{ 19, { crit = 1.2, heal = 1, hp = 0.025, int = 1.5, mp5 = 2.1, rdps = 1, scrit = 1.2, sp = 1, spi = 0.35, sta = 0.25 } },
+			{ 29, { crit = 2.3, heal = 1, hp = 0.017, int = 1.9, mp5 = 2.7, rdps = 1, scrit = 2.3, sp = 1, spi = 0.63, sta = 0.25 } },
+			{ 39, { crit = 4.4, heal = 1, hp = 0.017, int = 2.5, mp5 = 3.4, rdps = 1, scrit = 4.4, sp = 1, spi = 0.81, sta = 0.25 } },
+			{ 49, { crit = 3.7, heal = 1, hp = 0.017, int = 1.6, mp5 = 2.3, rdps = 1, scrit = 3.7, sp = 1, spi = 0.73, sta = 0.25 } },
+			{ 59, { crit = 5.6, heal = 1, hp = 0.017, int = 1.8, mp5 = 2.5, rdps = 1, scrit = 5.6, sp = 1, spi = 1.1, sta = 0.25 } },
+		},
+		["discipline"] = {
+			{ 19, { crit = 1.2, heal = 1, hp = 0.025, int = 1.5, mp5 = 2.1, rdps = 1, scrit = 1.2, sp = 1, spi = 0.35, sta = 0.25 } },
+			{ 29, { crit = 2.6, heal = 1, hp = 0.017, int = 1.9, mp5 = 2.5, rdps = 1, scrit = 2.6, sp = 1, spi = 0.74, sta = 0.25 } },
+			{ 39, { crit = 4.2, heal = 1, hp = 0.017, int = 2.1, mp5 = 2.7, rdps = 1, scrit = 4.2, sp = 1, spi = 1.1, sta = 0.25 } },
+			{ 49, { crit = 4.6, heal = 1, hp = 0.017, int = 2.2, mp5 = 2.8, rdps = 1, scrit = 4.6, sp = 1, spi = 1.1, sta = 0.25 } },
+			{ 59, { crit = 3.3, heal = 1, hp = 0.017, int = 2.9, mp5 = 3.9, rdps = 1, scrit = 3.3, sp = 1, spi = 1.6, sta = 0.25 } },
+		},
+	},
+	ROGUE = {
+		["combat"] = {
+			{ 19, { agi = 1, ap = 0.64, ar = 0.004, at = 2.4, barmor = 0.004, crit = 1.9, dodge = 0.09, dps = 7, hit = 1.5, hp = 0.01, oat = 1.6, odps = 1.7, ospeed = -0.6, rdps = 0.05, speed = 16, spi = 0.072, sta = 0.1, str = 0.63 } },
+			{ 29, { agi = 1, ap = 0.64, ar = 0.0085, at = 2.85, barmor = 0.0085, crit = 3, dodge = 0.29, dps = 7.3, hit = 2.5, hp = 0.01, oat = 1.6, odps = 1.6, ospeed = -5.3, rdps = 0.05, speed = 26, spi = 0.13, sta = 0.17, str = 0.65 } },
+			{ 39, { agi = 1, ap = 0.67, ar = 0.005, at = 2.8, barmor = 0.005, crit = 4.4, dodge = 0.27, dps = 6.8, hit = 3.3, hp = 0.0067, oat = 1.5, odps = 2.2, ospeed = -5.1, rdps = 0.05, speed = 35, spi = 0.075, sta = 0.1, str = 0.67 } },
+			{ 49, { agi = 1, ap = 0.65, ar = 0.01, at = 2.4, barmor = 0.01, crit = 5.9, dodge = 0.48, dps = 5.7, hit = 4.8, hp = 0.007, oat = 1.5, odps = 2.6, ospeed = -11, rdps = 0.05, speed = 42, spi = 0.11, sta = 0.14, str = 0.65 } },
+			{ 59, { agi = 1, ap = 0.6, ar = 0.014, at = 2.55, barmor = 0.014, crit = 7.4, dodge = 0.9, dps = 5.5, hit = 5.5, hp = 0.015, oat = 1.8, odps = 2.3, ospeed = -9.4, rdps = 0.05, speed = 52, spi = 0.19, sta = 0.25, str = 0.6 } },
+		},
+		["assassination"] = {
+			{ 19, { agi = 1, ap = 0.61, ar = 0.008, at = 1.6, barmor = 0.008, crit = 1.8, dodge = 0.14, dps = 6.3, hit = 1.6, hp = 0.01, oat = 1.6, odps = 2, ospeed = -0.52, rdps = 0.05, speed = 14, spi = 0.11, sta = 0.17, str = 0.62 } },
+			{ 29, { agi = 1, ap = 0.61, ar = 0.018, at = 1.6, barmor = 0.018, crit = 2.8, dodge = 0.53, dps = 5.9, hit = 3, hp = 0.025, oat = 1.6, odps = 1.9, ospeed = -7.3, rdps = 0.05, speed = 11, spi = 0.28, sta = 0.45, str = 0.61 } },
+			{ 39, { agi = 1, ap = 0.62, ar = 0.027, at = 1.4, barmor = 0.027, crit = 3.6, dodge = 0.96, dps = 5.2, hit = 4, hp = 0.034, oat = 1.4, odps = 1.9, ospeed = -17, rdps = 0.05, speed = 3.1, spi = 0.27, sta = 0.62, str = 0.61 } },
+			{ 49, { agi = 1, ap = 0.55, ar = 0.03, at = 1.5, barmor = 0.03, crit = 5.6, dodge = 1.3, dps = 3.9, hit = 5.2, hp = 0.039, oat = 1.5, odps = 1.9, ospeed = -4.7, rdps = 0.05, speed = -26, spi = 0.31, sta = 0.67, str = 0.54 } },
+			{ 59, { agi = 1, ap = 0.54, ar = 0.034, at = 1.65, barmor = 0.034, crit = 7, dodge = 1.8, dps = 4.1, hit = 6.4, hp = 0.049, oat = 1.65, odps = 1.9, ospeed = -7.2, rdps = 0.05, speed = -19, spi = 0.22, sta = 0.79, str = 0.55 } },
+		},
+		["subtlety"] = {
+			{ 19, { agi = 1, ap = 0.61, ar = 0.0075, at = 1.6, barmor = 0.0075, crit = 1.9, dodge = 0.14, dps = 6.3, hit = 1.7, hp = 0.01, odps = 1.9, rdps = 0.05, speed = 15, spi = 0.11, sta = 0.17, str = 0.62 } },
+			{ 29, { agi = 1, ap = 0.64, ar = 0.015, at = 1.6, barmor = 0.015, crit = 2.9, dodge = 0.39, dps = 6.5, hit = 3, hp = 0.019, oat = 1.6, odps = 1.8, ospeed = -5.4, rdps = 0.05, speed = 21, spi = 0.2, sta = 0.36, str = 0.64 } },
+			{ 39, { agi = 1, ap = 0.66, ar = 0.018, at = 1.4, barmor = 0.018, crit = 3.6, dodge = 0.66, dps = 6.5, hit = 3.5, hp = 0.026, oat = 1.4, odps = 1.5, ospeed = -6.9, rdps = 0.05, speed = 39, spi = 0.2, sta = 0.42, str = 0.66 } },
+			{ 49, { agi = 1, ap = 0.64, ar = 0.021, at = 1.5, barmor = 0.021, crit = 5, dodge = 1.1, dps = 6.3, hit = 4.4, hp = 0.026, oat = 1.5, odps = 1.5, ospeed = -19, rdps = 0.05, speed = 54, spi = 0.2, sta = 0.47, str = 0.64 } },
+			{ 59, { agi = 1, ap = 0.63, ar = 0.018, at = 1.65, barmor = 0.018, crit = 6.4, dodge = 1.2, dps = 6.5, hit = 5.2, hp = 0.024, oat = 1.65, odps = 1.5, ospeed = -17, rdps = 0.05, speed = 56, spi = 0.17, sta = 0.38, str = 0.63 } },
+		},
+	},
+	SHAMAN = {
+		["elemental"] = {
+			{ 19, { agi = 0.043, ap = 0.097, ar = 0.0015, barmor = 0.0015, crit = 0.32, dps = 1.4, hit = 0.44, hp = 0.0076, int = 0.29, mp5 = 0.82, odps = 0.7, scrit = 0.45, sp = 1, sp_nature = 0.79, spi = 0.22, sta = 0.072, str = 0.2 } },
+			{ 29, { agi = 0.064, ap = 0.09, ar = 0.0039, barmor = 0.0039, crit = 0.49, dps = 1.3, hit = 0.63, hp = 0.014, int = 0.33, mp5 = 0.84, odps = 0.65, scrit = 0.86, sp = 1, sp_nature = 0.78, spi = 0.21, sta = 0.19, str = 0.18 } },
+			{ 39, { agi = 0.019, ap = 0.022, ar = 0.0024, barmor = 0.0024, crit = 0.12, dps = 0.29, hit = 0.11, hp = 0.0057, int = 0.47, mp5 = 0.89, odps = 0.145, scrit = 1.2, sp = 1, sp_nature = 0.86, spi = 0.22, sta = 0.067, str = 0.043 } },
+			{ 49, { agi = 0.018, ap = 0.019, ar = 0.0024, barmor = 0.0024, crit = 0.14, dps = 0.27, hit = 0.027, hp = 0.0069, int = 0.67, mp5 = 1.4, odps = 0.135, scrit = 3.7, sp = 1, sp_nature = 0.89, spi = 0.32, sta = 0.084, str = 0.038 } },
+			{ 59, { agi = 0.018, ap = 0.007, ar = 0.0054, barmor = 0.0054, crit = 0.037, dps = 0.1, hit = 0.56, hp = 0.016, int = 0.24, mp5 = 0.82, odps = 0.05, scrit = 4.9, sp = 1, sp_nature = 0.9, spi = 0.41, sta = 0.2, str = 0.014 } },
+		},
+		["restoration"] = {
+			{ 19, { crit = 1.1, heal = 1, hp = 0.025, int = 1.3, mp5 = 1.8, scrit = 1.1, sp = 1, spi = 0.34, sta = 0.25 } },
+			{ 29, { crit = 2.4, heal = 1, hp = 0.017, int = 1.5, mp5 = 2.1, scrit = 2.4, sp = 1, spi = 0.73, sta = 0.25 } },
+			{ 39, { crit = 4, heal = 1, hp = 0.017, int = 1.7, mp5 = 2.2, scrit = 4, sp = 1, spi = 0.87, sta = 0.25 } },
+			{ 49, { crit = 4.9, heal = 1, hp = 0.017, int = 1.8, mp5 = 2.5, scrit = 4.9, sp = 1, spi = 0.95, sta = 0.25 } },
+			{ 59, { crit = 7.5, heal = 1, hp = 0.017, int = 2.3, mp5 = 3, scrit = 7.5, sp = 1, spi = 1.2, sta = 0.25 } },
+		},
+		["enhancement"] = {
+			{ 19, { agi = 0.29, ap = 0.5, ar = 0.01, at = 3, barmor = 0.01, crit = 1.9, dps = 7.3, hit = 2.5, hp = 0.021, int = 0.47, mp5 = 0.88, odps = 3.65, scrit = 0.72, sp = 0.91, sp_nature = 0.67, speed = 0.24, spi = 0.4, sta = 0.21, str = 1 } },
+			{ 29, { agi = 0.49, ap = 0.5, ar = 0.032, at = 3.4, barmor = 0.032, crit = 3.2, dps = 7.3, hit = 3.9, hp = 0.047, int = 0.5, mp5 = 0.41, odps = 3.65, scrit = 1.1, sp = 0.82, sp_nature = 0.49, speed = 12, spi = 0.5, sta = 0.54, str = 1 } },
+			{ 39, { agi = 0.69, ap = 0.5, ar = 0.027, at = 3, barmor = 0.027, crit = 5.1, dps = 6.9, hit = 5.6, hp = 0.046, int = 0.85, mp5 = 1.2, odps = 3.45, scrit = 1.3, sp = 0.58, sp_nature = 0.25, speed = 23, spi = 0.53, sta = 0.59, str = 1 } },
+			{ 49, { agi = 0.91, ap = 0.5, ar = 0.013, at = 2.8, barmor = 0.013, crit = 9.8, dps = 6.9, hit = 9.5, hp = 0.018, int = 0.85, mp5 = 2.2, odps = 3.45, scrit = 2.7, sp = 0.94, sp_nature = 0.6, speed = 52, spi = 0.6, sta = 0.2, str = 1 } },
+			{ 59, { agi = 0.98, ap = 0.5, ar = 0.036, at = 3, barmor = 0.036, crit = 10, dps = 6.9, hit = 13, hp = 0.06, int = 0.85, mp5 = 1.2, odps = 3.45, scrit = 5, sp = 0.95, sp_nature = 0.69, speed = 61, spi = 0.6, sta = 0.7, str = 1 } },
+		},
+	},
+	WARLOCK = {
+		["affliction"] = {
+			{ 19, { ar = 0.0027, barmor = 0.0027, crit = 1.2, hit = 0.42, hp = 0.018, int = 0.2, mp5 = 0.14, rdps = 3.5, scrit = 1.2, sp = 1.2, sp_shadow = 1, spi = 0.099, sta = 0.29 } },
+			{ 29, { crit = 2.1, hit = 0.47, hp = 0.018, int = 0.09, mp5 = 0.13, rdps = 3.3, scrit = 2.1, sp = 1.2, sp_shadow = 1, spi = 0.13, sta = 0.12 } },
+			{ 39, { crit = 3.1, hit = 0.66, hp = 0.0081, int = 0.12, mp5 = 0.29, rdps = 3.7, scrit = 3.1, sp = 1.2, sp_shadow = 1, spi = 0.15, sta = 0.16 } },
+			{ 49, { crit = 2.8, hit = 0.61, hp = 0.0081, int = 0.069, mp5 = 0.27, rdps = 0.3, scrit = 2.8, sp = 1.1, sp_shadow = 1, spi = 0.13, sta = 0.084 } },
+			{ 59, { crit = 4.1, hit = 0.48, hp = 0.0087, int = 0.066, mp5 = 0.2, rdps = 0.23, scrit = 4.1, sp = 1.1, sp_shadow = 1, spi = 0.11, sta = 0.084 } },
+		},
+		["demonology"] = {
+			{ 19, { ar = 0.0024, barmor = 0.0024, crit = 0.7, hit = 0.32, hp = 0.004, int = 0.079, mp5 = 0.11, rdps = 0.4, scrit = 0.7, sp = 1, sp_fire = 0.26, sp_shadow = 0.74, spi = 0.08, sta = 0.14 } },
+			{ 29, { ar = 0.0084, barmor = 0.0084, crit = 1.1, hit = 0.9, hp = 0.024, int = 0.13, mp5 = 0.23, rdps = 0.48, scrit = 1.1, sp = 1, sp_fire = 0.47, sp_shadow = 0.5, spi = 0.12, sta = 0.27 } },
+			{ 39, { ar = 0.01, barmor = 0.01, crit = 1.7, hit = 2.5, hp = 0.019, int = 0.19, mp5 = 0.54, rdps = 0.43, scrit = 1.7, sp = 1, sp_fire = 0.57, sp_shadow = 0.44, spi = 0.21, sta = 0.24 } },
+			{ 49, { ar = 0.013, barmor = 0.013, crit = 2, hit = 3.4, hp = 0.03, int = 0.12, mp5 = 0.81, rdps = 0.41, scrit = 2, sp = 1, sp_fire = 0.4, sp_shadow = 0.57, spi = 0.29, sta = 0.41 } },
+			{ 59, { ar = 0.0096, barmor = 0.0096, crit = 3, hit = 1.1, hp = 0.023, int = 0.1, mp5 = 0.67, rdps = 0.25, scrit = 3, sp = 1, sp_fire = 0.33, sp_shadow = 0.66, spi = 0.22, sta = 0.31 } },
+		},
+		["destruction"] = {
+			{ 19, { ar = 0.0027, barmor = 0.0027, crit = 0.72, hit = 0.32, hp = 0.0043, int = 0.055, mp5 = 0.068, rdps = 0.35, scrit = 0.72, sp = 1, sp_fire = 0.27, sp_shadow = 0.74, spi = 0.052, sta = 0.11 } },
+			{ 29, { crit = 1.1, hit = 0.37, hp = 0.0057, int = 0.1, mp5 = 0.31, rdps = 0.46, scrit = 1.1, sp = 1, sp_fire = 0.27, sp_shadow = 0.71, spi = 0.14, sta = 0.071 } },
+			{ 39, { crit = 2.4, hit = 0.75, hp = 0.0045, int = 0.052, mp5 = 0.56, rdps = 0.77, scrit = 2.4, sp = 1, sp_fire = 0.46, sp_shadow = 0.52, spi = 0.27, sta = 0.095 } },
+			{ 49, { crit = 2.8, hit = 0.89, hp = 0.0075, int = 0.26, mp5 = 1, rdps = 0.75, scrit = 2.8, sp = 1, sp_fire = 0.79, sp_shadow = 0.2, spi = 0.18, sta = 0.04 } },
+			{ 59, { crit = 4, hit = 1.2, hp = 0.014, int = 0.31, mp5 = 0.66, rdps = 0.69, scrit = 4, sp = 1, sp_fire = 0.66, sp_shadow = 0.35, spi = 0.2, sta = 0.19 } },
+		},
+	},
+	WARRIOR = {
+		["arms"] = {
+			{ 19, { agi = 0.35, ap = 0.5, ar = 0.013, at = 3, barmor = 0.013, crit = 1.9, dodge = 0.26, dps = 5.9, hit = 2, hp = 0.015, odps = 2.95, parry = 0.6, rdps = 0.05, speed = 1.1, spi = 0.28, sta = 0.37, str = 1 } },
+			{ 29, { agi = 0.49, ap = 0.5, ar = 0.018, at = 3.4, barmor = 0.018, crit = 3.5, dodge = 0.47, dps = 6.2, hit = 3.5, hp = 0.037, odps = 3.1, parry = 1.1, rdps = 0.05, speed = 1.1, spi = 0.5, sta = 0.69, str = 1 } },
+			{ 39, { agi = 0.48, ap = 0.5, ar = 0.02, at = 3, barmor = 0.02, crit = 5.2, dodge = 0.78, dps = 6.6, hit = 6.4, hp = 0.043, odps = 3.3, parry = 1.7, rdps = 0.05, speed = 0.94, spi = 0.48, sta = 0.86, str = 1 } },
+			{ 49, { agi = 0.62, ap = 0.5, ar = 0.016, at = 2.8, barmor = 0.016, crit = 7.8, dodge = 0.66, dps = 6.5, hit = 7.6, hp = 0.035, odps = 3.25, parry = 1.6, rdps = 0.05, speed = 51, spi = 0.47, sta = 0.65, str = 1 } },
+			{ 59, { agi = 0.65, ap = 0.5, ar = 0.019, at = 3.3, barmor = 0.019, crit = 9.7, dodge = 0.84, dps = 6.9, hit = 9.7, hp = 0.05, odps = 3.45, parry = 2.1, rdps = 0.05, speed = 38, spi = 0.2, sta = 0.87, str = 1 } },
+		},
+		["fury"] = {
+			{ 19, { agi = 0.33, ap = 0.5, ar = 0.013, at = 3, barmor = 0.013, crit = 1.7, dodge = 0.27, dps = 5.7, hit = 2, hp = 0.016, odps = 2.85, parry = 0.6, rdps = 0.05, speed = 0.76, spi = 0.29, sta = 0.39, str = 1 } },
+			{ 29, { agi = 0.43, ap = 0.5, ar = 0.016, at = 2.85, barmor = 0.016, crit = 3.1, dodge = 0.4, dps = 4.5, hit = 3.6, hp = 0.034, oat = 1.8, odps = 1.8, ospeed = -6.2, parry = 0.72, rdps = 0.05, speed = 5.2, spi = 0.45, sta = 0.6, str = 1 } },
+			{ 39, { agi = 0.45, ap = 0.5, ar = 0.01, at = 2.8, barmor = 0.01, crit = 4.4, dodge = 0.36, dps = 4.3, hit = 4.8, hp = 0.02, oat = 2.1, odps = 2.1, ospeed = -11, parry = 0.84, rdps = 0.05, speed = 2.2, spi = 0.29, sta = 0.39, str = 1 } },
+			{ 49, { agi = 0.56, ap = 0.5, ar = 0.007, at = 2.4, barmor = 0.007, crit = 7.4, dodge = 0.09, dps = 3.4, hit = 5.6, hp = 0.014, oat = 2.4, odps = 2.2, ospeed = 2.5, parry = 0.48, rdps = 0.05, speed = 14, spi = 0.21, sta = 0.28, str = 1 } },
+			{ 59, { agi = 0.55, ap = 0.5, ar = 0.0085, at = 2.55, barmor = 0.0085, crit = 8.9, dodge = 0.35, dps = 3.3, hit = 7.7, hp = 0.017, oat = 2.05, odps = 2, ospeed = 4.2, parry = 0.84, rdps = 0.05, speed = 17, spi = 0.26, sta = 0.35, str = 1 } },
+		},
+		["protection"] = {
+			{ 19, { agi = 0.27, ap = 0.17, ar = 0.02, barmor = 0.02, block = 1, bv = 0.24, crit = 0.62, def = 0.18, dodge = 1, dps = 0.97, hit = 0.62, hp = 0.1, odps = 0.485, parry = 1.1, rdps = 0.05, sta = 1, str = 0.34 } },
+			{ 29, { agi = 0.35, ap = 0.19, ar = 0.027, barmor = 0.027, block = 0.8, bv = 1.3, crit = 0.9, def = 0.26, dodge = 1.8, dps = 0.77, hit = 1.1, hp = 0.067, odps = 0.385, parry = 2.1, rdps = 0.05, sta = 1, str = 0.48 } },
+			{ 39, { agi = 0.37, ap = 0.18, ar = 0.03, barmor = 0.03, block = 0.78, bv = 1.5, crit = 1.2, def = 0.33, dodge = 2.5, dps = 0.81, hit = 1.4, hp = 0.067, odps = 0.405, parry = 2.8, rdps = 0.05, sta = 1, str = 0.46 } },
+			{ 49, { agi = 0.37, ap = 0.14, ar = 0.027, barmor = 0.027, block = 0.91, bv = 1.7, crit = 1.7, def = 0.35, dodge = 2.9, dps = 0.6, hit = 2.2, hp = 0.067, odps = 0.3, parry = 3.2, rdps = 0.05, sta = 1, str = 0.37 } },
+			{ 59, { agi = 0.39, ap = 0.15, ar = 0.027, at = 2.05, barmor = 0.027, block = 1.3, bv = 1.7, crit = 2.2, def = 0.56, dodge = 3.7, dps = 0.65, hit = 2.6, hp = 0.067, odps = 0.325, parry = 4.1, rdps = 0.05, speed = -3.1, sta = 1, str = 0.39 } },
+		},
+	},
+}

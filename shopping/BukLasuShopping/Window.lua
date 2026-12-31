@@ -233,19 +233,47 @@ local function Characters()
 		if c.name then out[#out + 1] = { ("%s  |cffb8b2a4%d|r"):format(ns.ClassColor(c.class, c.name), c.level), function() ns.View(key) end, key == ns.view, c.level } end
 	end
 	table.sort(out, function(a, b) return a[4] > b[4] end)
+	for _, class in ipairs(ns.CLASSORDER) do
+		out[#out + 1] = { ("%s  |cffb8b2a4class|r"):format(ns.ClassColor(class, ns.CLASSNAMES[class])), function() ns.ViewClass(class) end, ns.view == class }
+	end
 	return out
 end
+
+ns.Characters = Characters
 
 local function Builds()
 	local char, out = ns.Who(), {}
 	for _, b in ipairs(ns.CLASSES[char.class].builds) do
 		for _, h in ipairs(b.hands) do
 			local word = h == "2h" and "two-hander" or h == "dual" and "two weapons" or h == "shield" and "shield" or "off hand item"
-			out[#out + 1] = { #b.hands > 1 and ("%s, %s"):format(b.name, word) or b.name, function() char.build, char.style, char.pick = b.id, h, {} ns.Changed() end,
+			out[#out + 1] = { #b.hands > 1 and ("%s, %s"):format(b.name, word) or b.name, function() char.build, char.style, char.pick = b.id, h, {} ns.Changed() ns.RefreshRotation() end,
 				ns.Build(char) == b and ns.Style(char) == h }
 		end
 	end
 	return out
+end
+
+ns.Builds = Builds
+
+-- What the choice of gear counts with, the weightiest first.
+local WORDS = { dps = "weapon damage per second", str = "Strength", agi = "Agility", sta = "Stamina", int = "Intellect", spi = "Spirit", ap = "attack power", sp = "spell power", heal = "healing",
+	crit = "1% crit", hit = "1% hit", dodge = "1% dodge", parry = "1% parry", block = "1% block", def = "defense", mp5 = "mana per 5 sec", rdps = "ranged damage per second" }
+function ns.WhyTip(frame)
+	frame:HookScript("OnEnter", function(self)
+		local char = ns.Who()
+		local build = ns.Build(char)
+		local list = {}
+		for k, v in pairs(ns.Weights(char, ns.Level(char))) do if WORDS[k] then list[#list + 1] = { WORDS[k], v } end end
+		table.sort(list, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		GameTooltip:SetText(build.name .. ": what one point is worth", 1, 0.82, 0.12)
+		for i = 1, math.min(9, #list) do GameTooltip:AddLine(("%s: %s"):format(list[i][1], tostring(list[i][2])), 0.95, 0.95, 0.95) end
+		GameTooltip:AddLine(ns.Level(char) >= 60 and "Level 60, from fight simulators." or build.role == "heal" and "At your level, for healing dungeons, from a fight simulator." or build.role == "tank" and "At your level, for tanking dungeons, from a fight simulator."
+			or "At your level, for questing alone, from a fight simulator.", 0.7, 0.68, 0.62, true)
+		GameTooltip:AddLine("Click to change the build.", 0.5, 0.9, 0.5)
+		GameTooltip:Show()
+	end)
+	frame:HookScript("OnLeave", function() GameTooltip:Hide() end)
 end
 
 local TABS = { { "shop", "Shopping" }, { "rotation", "Rotation" }, { "options", "Options" } }
@@ -277,16 +305,17 @@ local function Create()
 	win.shop = shop
 	win.who = ns.Button(shop, "", 150, function(b) ns.Drop(b, Characters()) end)
 	win.who:SetPoint("TOPLEFT", 36, -80)
-	ns.Tip(win.who, "Whose list", "Shop on your main one for any other character. Each has its own list once you logged in on it.")
+	ns.Tip(win.who, "Whose list", "Shop on your main one for any other character. Each has its own list once you logged in on it. Below them is every class, also one you do not play yet: set its level with < and >.")
 	win.build = ns.Button(shop, "", 150, function(b) ns.Drop(b, Builds()) end)
 	win.build:SetPoint("LEFT", win.who, "RIGHT", 6, 0)
-	local down = ns.Button(shop, "<", 24, function() ns.ahead = math.max(0, ns.ahead - 1) ns.Changed() end)
+	ns.WhyTip(win.build)
+	local down = ns.Button(shop, "<", 24, function() ns.Step(-1) end)
 	down:SetPoint("LEFT", win.build, "RIGHT", 12, 0)
 	win.level = Text(shop, 14)
 	win.level:SetPoint("LEFT", down, "RIGHT", 0, 0)
 	win.level:SetWidth(116)
 	win.level:SetJustifyH("CENTER")
-	local up = ns.Button(shop, ">", 24, function() ns.ahead = math.min(60 - ns.Who().level, ns.ahead + 1) ns.Changed() end)
+	local up = ns.Button(shop, ">", 24, function() ns.Step(1) end)
 	up:SetPoint("LEFT", down, "RIGHT", 116, 0)
 	ns.Tip(up, "Plan ahead", "Shows what to buy for a later level.")
 	win.max = ns.Button(shop, "Max", 82, function() ns.Who().mode = "max" ns.Who().pick = {} ns.Changed() end)

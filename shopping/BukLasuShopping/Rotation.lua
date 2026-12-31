@@ -2,9 +2,9 @@
 local _, ns = ...
 local Text, Fill = ns.Text, ns.Fill
 
-local SIZE, STEP = 52, 116
+local SIZE, INNER = 52, 700
 local page, view, bar
-local cards, titles, which = {}, {}, 1
+local cards, rows, titles, which = {}, {}, {}, 1
 
 local function Known(id)
 	if C_SpellBook and C_SpellBook.IsSpellKnownOrInSpellBook then
@@ -25,8 +25,9 @@ local function Steps(group, char)
 			if s.unless and me and Known(s.unless) then ok = false end
 			if s.with and not (me and Known(s.with)) then ok = false end
 			if ok then
-				local have = not me and char.level >= (s.level or 1) or me and Known(s[1])
-				out[#out + 1] = { id = s[1], text = s[2], level = s.level, have = have }
+				local have = char.look or not me and char.level >= (s.level or 1) or me and Known(s[1])
+				if s.talent and not me and not char.look then have = false end
+				out[#out + 1] = { id = s[1], when = s[2], what = s[3], level = s.level, talent = s.talent, have = have }
 			end
 		end
 	end
@@ -50,12 +51,41 @@ local function Key(id)
 	end
 end
 
+-- The rotation of the chosen build; a build without one shows the leveling one of its class.
+local function Data(char)
+	local class = ns.ROTATIONS[char.class]
+	if not class then return end
+	local id = ns.Build(char).id
+	return class[id] or class[class.first], class[id] and id or class.first
+end
+
+local function BuildName(char, id)
+	for _, b in ipairs(ns.CLASSES[char.class].builds) do if b.id == id then return b.name end end
+end
+
+-- How to read the row of icons, in words that fit the build.
+local function Hint(char, id)
+	local role
+	for _, b in ipairs(ns.CLASSES[char.class].builds) do if b.id == id then role = b.role end end
+	if role == "heal" then return "patrz od lewej: pierwsze, co teraz pasuje" end
+	if role == "spell" then return "zawsze pierwsza gotowa od lewej" end
+	if char.class == "HUNTER" then return "zawsze pierwsza gotowa od lewej, między nimi strzelasz" end
+	return "zawsze pierwsza gotowa od lewej, między nimi bijesz bronią"
+end
+
+local function SpellTip(self)
+	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+	GameTooltip:SetSpellByID(self.id)
+	GameTooltip:Show()
+end
+
+-- One big icon of the row at the top of a part.
 local function MakeCard(parent)
 	local f = CreateFrame("Frame", nil, parent)
-	f:SetSize(STEP - 6, 118)
+	f:SetSize(SIZE, SIZE)
 	f:EnableMouse(true)
 	f.icon = ns.Icon(f, SIZE)
-	f.icon:SetPoint("TOP", 0, 0)
+	f.icon:SetPoint("CENTER")
 	f.glow = f.icon:CreateTexture(nil, "OVERLAY")
 	f.glow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
 	f.glow:SetBlendMode("ADD")
@@ -67,51 +97,57 @@ local function MakeCard(parent)
 	f.key = Text(f.icon, 13, nil, 1, 1, 1, "OUTLINE")
 	f.key:SetPoint("BOTTOMRIGHT", -3, 3)
 	f.arrow = Text(f, 20, ">")
-	f.arrow:SetPoint("CENTER", f.icon, "RIGHT", 31, 0)
-	f.name = Text(f, 11)
-	f.name:SetPoint("TOP", f.icon, "BOTTOM", 0, -4)
-	f.name:SetWidth(STEP - 2)
-	f.name:SetJustifyH("CENTER")
-	f.name:SetWordWrap(false)
-	f.text = Text(f, 11, nil, 0.8, 0.78, 0.72)
-	f.text:SetPoint("TOP", f.name, "BOTTOM", 0, -2)
-	f.text:SetWidth(STEP - 8)
-	f.text:SetJustifyH("CENTER")
-	f.text:SetMaxLines(3)
+	f.arrow:SetPoint("LEFT", f, "RIGHT", 9, 0)
 	ns.Paint(function(a) f.arrow:SetTextColor(a[1], a[2], a[3]) f.num:SetTextColor(a[1], a[2], a[3]) end)
-	f:SetScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		GameTooltip:SetSpellByID(self.id)
-		GameTooltip:AddLine(self.about, 0.5, 0.9, 0.5, true)
-		GameTooltip:Show()
-	end)
+	f:SetScript("OnEnter", SpellTip)
 	f:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	return f
 end
 
-local function FillCard(f, s, i, loop, last)
-	f.id, f.about, f.loop = s.id, s.text, loop
+-- One skill told in words: when to press it and what it does.
+local function MakeRow(parent)
+	local f = CreateFrame("Frame", nil, parent)
+	f:EnableMouse(true)
+	local back = Fill(f, "BACKGROUND", 0, 0, 0, 0.28)
+	back:SetPoint("TOPLEFT", 0, -1)
+	back:SetPoint("BOTTOMRIGHT", 0, 1)
+	f.icon = ns.Icon(f, 42)
+	f.icon:SetPoint("TOPLEFT", 10, -9)
+	f.key = Text(f.icon, 12, nil, 1, 1, 1, "OUTLINE")
+	f.key:SetPoint("BOTTOMRIGHT", -2, 2)
+	f.name = Text(f, 14)
+	f.name:SetPoint("TOPLEFT", 64, -8)
+	f.state = ns.PolishText(f, 12, "", 1, 0.82, 0.12)
+	f.state:SetPoint("TOPRIGHT", -12, -9)
+	f.when = ns.PolishText(f, 13, "", 1, 0.82, 0.3)
+	f.when:SetPoint("TOPLEFT", 64, -27)
+	f.what = ns.PolishText(f, 13, "", 0.86, 0.84, 0.78)
+	f:SetScript("OnEnter", SpellTip)
+	f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	return f
+end
+
+local function Later(s) return s.talent and "z drzewka talentów" or s.level and ("od poziomu %d"):format(s.level) or "jeszcze się nie nauczyłeś" end
+
+local function Paint(f, s)
+	f.id = s.id
 	f.icon.tex:SetTexture(C_Spell.GetSpellTexture(s.id) or 134400)
 	f.icon.tex:SetDesaturated(not s.have)
-	f.icon:SetAlpha(s.have and 1 or 0.6)
+	f.icon:SetAlpha(s.have and 1 or 0.55)
 	f.icon.color(s.have and ns.Metal() or { 0.4, 0.4, 0.4 }, 1)
-	f.num:SetText(loop and i or "")
 	f.key:SetText(s.have and Key(s.id) or "")
-	f.arrow:SetShown(loop and not last)
-	f.name:SetText(C_Spell.GetSpellName(s.id) or "?")
-	f.name:SetTextColor(s.have and 0.96 or 0.6, s.have and 0.93 or 0.58, s.have and 0.86 or 0.54)
-	f.text:SetText(s.have and s.text or s.level and ("|cffffd100from level %d|r"):format(s.level) or "|cffffd100not learned yet|r")
-	f:Show()
 end
 
 function ns.DrawRotation()
 	local char = ns.Who()
-	local data = ns.ROTATIONS[char.class]
+	local data, id = Data(char)
 	page.none:SetShown(not data)
 	view:SetShown(data ~= nil)
 	page.pin:SetShown(data ~= nil and ns.IsMe())
 	page.pin.Set(ns.db.bar)
-	page.who:SetText(ns.ClassColor(char.class, char.name) .. (data and "   leveling as " .. data.build or ""))
+	page.who.text:SetText(ns.ClassColor(char.class, char.name))
+	page.build.text:SetText(ns.Build(char).name)
+	page.other:SetText(data and id ~= ns.Build(char).id and ("Ten build nie ma jeszcze rotacji, widzisz: %s"):format(BuildName(char, id) or id) or "")
 	for i, b in ipairs(page.kinds) do
 		b:SetShown(data and data[i] and true or false)
 		if data and data[i] then b.text:SetText(data[i][1]) end
@@ -119,32 +155,64 @@ function ns.DrawRotation()
 	if not data then return end
 	if not data[which] then which = 1 end
 	for i, b in ipairs(page.kinds) do b.Set(i == which) end
-	local n, used, y = 0, 0, 0
+	local n, r, used, y = 0, 0, 0, 0
+	local a = ns.Accent()
 	for g = 2, #data[which] do
 		local group = data[which][g]
 		local steps = Steps(group, char)
 		if #steps > 0 then
 			used = used + 1
-			local t = titles[used] or Text(view.page, 15)
+			local t = titles[used] or ns.PolishText(view.page, 17)
 			titles[used] = t
 			t:ClearAllPoints()
 			t:SetPoint("TOPLEFT", 4, -y)
-			t:SetText(group[1] .. (group.loop and "   |cffb8b2a4from left to right, then again|r" or ""))
-			local a = ns.Accent()
+			t:SetText(group[1] .. (group.loop and "   |cffb8b2a4" .. Hint(char, id) .. "|r" or ""))
 			t:SetTextColor(a[1], a[2], a[3])
 			t:Show()
 			y = y + 26
-			for i, s in ipairs(steps) do
-				n = n + 1
-				cards[n] = cards[n] or MakeCard(view.page)
-				cards[n]:ClearAllPoints()
-				cards[n]:SetPoint("TOPLEFT", (i - 1) % 6 * STEP, -y - math.floor((i - 1) / 6) * 122)
-				FillCard(cards[n], s, i, group.loop, i == #steps)
+			if group.loop then
+				for i, s in ipairs(steps) do
+					n = n + 1
+					local c = cards[n] or MakeCard(view.page)
+					cards[n] = c
+					c:ClearAllPoints()
+					c:SetPoint("TOPLEFT", 10 + (i - 1) * 86, -y - 6)
+					Paint(c, s)
+					c.live = s.have
+					c.num:SetText(i)
+					c.arrow:SetShown(i < #steps)
+					c:Show()
+				end
+				y = y + SIZE + 20
 			end
-			y = y + math.ceil(#steps / 6) * 122 + 8
+			for i, s in ipairs(steps) do
+				r = r + 1
+				local f = rows[r] or MakeRow(view.page)
+				rows[r] = f
+				Paint(f, s)
+				local on = s.have and 1 or 0.6
+				f.name:SetText((group.loop and i .. ". " or "") .. (C_Spell.GetSpellName(s.id) or "?"))
+				f.name:SetAlpha(on) f.when:SetAlpha(on) f.what:SetAlpha(on)
+				f.state:SetText(s.have and not (char.look and (s.level or s.talent)) and "" or Later(s))
+				f.when:SetWidth(INNER - 80)
+				f.what:SetWidth(INNER - 80)
+				f.when:SetText(s.when)
+				f.what:SetText(s.what)
+				local h = f.when:GetStringHeight()
+				f.what:ClearAllPoints()
+				f.what:SetPoint("TOPLEFT", 64, -29 - h)
+				local tall = math.max(62, 29 + h + f.what:GetStringHeight() + 9)
+				f:SetSize(INNER, tall)
+				f:ClearAllPoints()
+				f:SetPoint("TOPLEFT", 0, -y)
+				f:Show()
+				y = y + tall + 2
+			end
+			y = y + 14
 		end
 	end
 	for i = n + 1, #cards do cards[i]:Hide() end
+	for i = r + 1, #rows do rows[i]:Hide() end
 	for i = used + 1, #titles do titles[i]:Hide() end
 	view.Fit(y)
 end
@@ -155,29 +223,35 @@ function ns.RefreshRotation()
 end
 
 function ns.MakeRotation(parent, inner)
-	page = parent
-	page.who = Text(page, 15)
-	page.who:SetPoint("TOPLEFT", 38, -86)
+	page, INNER = parent, inner
+	page.who = ns.Button(page, "", 150, function(b) ns.Drop(b, ns.Characters()) end)
+	page.who:SetPoint("TOPLEFT", 36, -80)
+	page.build = ns.Button(page, "", 150, function(b) ns.Drop(b, ns.Builds()) end)
+	page.build:SetPoint("LEFT", page.who, "RIGHT", 6, 0)
+	ns.WhyTip(page.build)
+	page.other = ns.PolishText(page, 13, "", 1, 0.6, 0.35)
+	page.other:SetPoint("LEFT", page.build, "RIGHT", 12, 0)
 	page.kinds = {}
 	for i = 1, 3 do
-		local b = ns.Button(page, "", 130, function() which = i ns.DrawRotation() if ns.db.bar then ns.ShowBar(true) end end)
-		b:SetPoint("TOPLEFT", 36 + (i - 1) * 136, -114)
+		local b = ns.Button(page, "", 150, function() which = i view.bar:SetValue(0) ns.DrawRotation() if ns.db.bar then ns.ShowBar(true) end end)
+		ns.Polish(b.text, 15)
+		b:SetPoint("TOPLEFT", 36 + (i - 1) * 156, -114)
 		page.kinds[i] = b
 	end
-	page.pin = ns.Button(page, "Show on the screen", 160, function() ns.db.bar = not ns.db.bar ns.ShowBar(ns.db.bar) ns.DrawRotation() end)
+	page.pin = ns.Button(page, "Pokaż na ekranie", 160, function() ns.db.bar = not ns.db.bar ns.ShowBar(ns.db.bar) ns.DrawRotation() end)
+	ns.Polish(page.pin.text, 15)
 	page.pin:SetPoint("TOPRIGHT", -44, -114)
-	ns.Tip(page.pin, "Show on the screen", "The repeating part as a small bar. Shift and drag moves it.")
-	page.none = Text(page, 14, "The rotation of this class is not written down yet.")
+	page.none = ns.PolishText(page, 15, "Ta klasa nie ma jeszcze opisanej rotacji.")
 	page.none:SetPoint("CENTER")
 	view = ns.Scroll(page, inner)
-	view:SetPoint("TOPLEFT", 40, -154)
-	view:SetPoint("BOTTOMRIGHT", -780 + 40 + inner, 30)
-	-- A light goes over the repeating steps in their order.
+	view:SetPoint("TOPLEFT", 36, -154)
+	view:SetPoint("BOTTOMRIGHT", -780 + 36 + inner, 30)
+	-- A light goes over the skills in their order.
 	local at, wait = 0, 0
 	page:SetScript("OnUpdate", function(_, passed)
 		wait = wait + passed
 		local loop = {}
-		for _, c in ipairs(cards) do if c:IsShown() and c.loop and c.icon:GetAlpha() == 1 then loop[#loop + 1] = c end end
+		for _, c in ipairs(cards) do if c:IsShown() and c.live then loop[#loop + 1] = c else c.glow:SetAlpha(0) end end
 		if #loop == 0 then return end
 		if wait > 0.9 then wait = 0 at = at + 1 end
 		for i, c in ipairs(loop) do c.glow:SetAlpha(i == at % #loop + 1 and math.sin(math.min(1, wait / 0.9) * math.pi) * 0.9 or 0) end
@@ -188,7 +262,7 @@ end
 -- The bar on the screen. It only shows the order; it presses nothing.
 ---------------------------------------------------------------
 function ns.ShowBar(on)
-	local data = ns.Me() and ns.ROTATIONS[ns.Me().class]
+	local data = ns.Me() and Data(ns.Me())
 	if not on or not data then if bar then bar:Hide() end return end
 	if not bar then
 		bar = CreateFrame("Frame", "BukLasuShoppingBar", UIParent)

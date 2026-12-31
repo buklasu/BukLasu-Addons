@@ -2,7 +2,7 @@
 local ADDON, ns = ...
 BukLasuShopping = ns
 
-local DEFAULTS = { mode = "eco", budget = 100, auto = true, remind = true, scale = 100, bar = false, icon = {}, chars = {}, closed = {}, free = {} }
+local DEFAULTS = { mode = "eco", budget = 100, auto = true, remind = true, scale = 100, bar = false, icon = {}, chars = {}, looks = {}, closed = {}, free = {} }
 local EQUIP = { [1] = 1, [2] = 2, [3] = 3, [5] = 5, [6] = 6, [7] = 7, [8] = 8, [9] = 9, [10] = 10, [11] = 11, [12] = 12, [13] = 13, [14] = 14, [15] = 15, [16] = 16, [17] = 17, [18] = 18 }
 -- weapon subclass -> the skill it needs
 local SKILL = { [0] = 44, [1] = 172, [2] = 45, [3] = 46, [4] = 54, [5] = 160, [6] = 229, [7] = 43, [8] = 55, [10] = 136, [13] = 473, [15] = 173, [16] = 176, [18] = 226, [19] = 228 }
@@ -15,6 +15,9 @@ local STAT = {
 }
 local RATING = { hit = 10, crit = 14 } -- rating for one percent at level 60
 
+ns.CLASSNAMES = { DRUID = "Druid", HUNTER = "Hunter", MAGE = "Mage", PALADIN = "Paladin", PRIEST = "Priest", ROGUE = "Rogue", SHAMAN = "Shaman", WARLOCK = "Warlock", WARRIOR = "Warrior" }
+ns.CLASSORDER = { "DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR" }
+
 function ns.Hidden(v) return issecretvalue and issecretvalue(v) or false end
 function ns.Say(text) print("|cff73b8ffShopping|r: " .. text) end
 
@@ -23,12 +26,28 @@ function ns.Say(text) print("|cff73b8ffShopping|r: " .. text) end
 ---------------------------------------------------------------
 -- The one you play, and the one whose list is on the screen: shop on the main one for a low one.
 function ns.Me() return ns.me and ns.db.chars[ns.me] end
-function ns.Who() return ns.view and ns.db.chars[ns.view] or ns.Me() end
+function ns.Who() return ns.view and (ns.db.chars[ns.view] or ns.db.looks[ns.view]) or ns.Me() end
 function ns.IsMe() return ns.Who() == ns.Me() end
 
 function ns.View(key)
 	ns.view = key
 	ns.ahead = 0
+	ns.Changed()
+	if ns.RefreshRotation then ns.RefreshRotation() end
+end
+
+-- Any class, also one you do not play yet: its own list and its rotations.
+function ns.ViewClass(class)
+	local looks = ns.db.looks
+	looks[class] = looks[class] or { name = ns.CLASSNAMES[class], class = class, look = true, level = ns.Me().level, bought = {}, counts = {}, worn = {}, want = {}, hide = {}, pick = {} }
+	ns.View(class)
+end
+
+-- One level up or down. A character starts at its own level, a class goes from 1 to 60.
+function ns.Step(by)
+	local char = ns.Who()
+	if char.look then char.level = math.max(1, math.min(60, char.level + by))
+	else ns.ahead = math.max(0, math.min(60 - char.level, (ns.ahead or 0) + by)) end
 	ns.Changed()
 end
 

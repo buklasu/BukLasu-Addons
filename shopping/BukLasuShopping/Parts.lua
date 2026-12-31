@@ -29,6 +29,15 @@ function ns.Text(parent, size, text, r, g, b, line)
 end
 local Text = ns.Text
 
+-- The game's own letters have no Polish ones.
+local POLISH = "Interface\\AddOns\\" .. ADDON .. "\\fonts\\FiraSansCondensed-Medium.ttf"
+function ns.Polish(f, size, line) f:SetFont(POLISH, size, line or "") return f end
+function ns.PolishText(parent, size, text, r, g, b)
+	local f = ns.Polish(Text(parent, size, "", r, g, b), size)
+	f:SetText(text or "")
+	return f
+end
+
 function ns.Fill(parent, layer, r, g, b, a, sub)
 	local t = parent:CreateTexture(nil, layer or "BACKGROUND", nil, sub or 0)
 	t:SetColorTexture(r, g, b, a)

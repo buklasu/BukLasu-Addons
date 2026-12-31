@@ -33,9 +33,29 @@ local function Gear(slot)
 end
 ns.Gear = Gear
 
+-- What the stats of a build are worth at a level.
+function ns.Weights(char, level)
+	local build = ns.Build(char)
+	if level >= 60 then return build.max end
+	for _, band in ipairs(ns.LEVELING[char.class][build.id] or {}) do if level <= band[1] then return band[2] end end
+	return build.lv
+end
+
+local speeds
+local function Speed(id) -- of a weapon you wear; nil when it is not in the list
+	if not speeds then
+		speeds = {}
+		for _, slot in ipairs({ 13, 15, 17, 21, 22 }) do for _, item in ipairs(Gear(slot)) do speeds[item.id] = item.speed end end
+	end
+	return speeds[id]
+end
+
 -- dps: which weight the weapon's damage counts with (main hand, off hand or ranged)
-local function Score(stats, weights, dps)
+local SPEED = { dps = { "speed", "at" }, odps = { "ospeed", "oat" }, rdps = { "rspeed", "rat" } }
+local function Score(stats, weights, dps, speed)
 	local sum = 0
+	local s = SPEED[dps]
+	if s and speed and speed > 0 and weights[s[1]] then sum = math.max(-0.6, math.min(0.6, speed - weights[s[2]])) * weights[s[1]] end
 	for k, v in pairs(stats or {}) do
 		sum = sum + v * (k == "dps" and (weights[dps or "dps"] or 0) or weights[k] or 0)
 	end
@@ -67,7 +87,7 @@ local function Choose(char, slots, level, weights, dps, now, mode, filter)
 	for _, slot in ipairs(slots) do
 		for _, item in ipairs(Gear(slot)) do
 			if Usable(char, class, item, level) and not char.hide[item.id] and (not filter or filter(item)) then
-				local score = Score(item.stats, weights, dps)
+				local score = Score(item.stats, weights, dps, item.speed)
 				local gain = score - now
 				if gain > 0 and gain >= now * 0.05 then
 					local own = ns.Have(char, item.id) + ns.Bought(char, item.id) > 0
@@ -119,12 +139,15 @@ local function GearRow(char, key, label, list, now, wear, base)
 			wear and wear.enchanted and "   |cffffb060worn one is enchanted|r" or "") }
 end
 
+-- Builds whose best skills only work with a dagger (15): Mutilate with two, Ambush and Backstab in the main hand.
+local ONLY = { assassination = { main = 15, off = 15 }, subtlety = { main = 15 } }
+
 local function AddGear(plan, char, level, mode)
 	local build, style = ns.Build(char), ns.Style(char)
-	local w = level >= 60 and build.max or build.lv
+	local w = ns.Weights(char, level)
 	local worn = char.worn
 	local class = ns.CLASSES[char.class]
-	local function value(slot, dps) return worn[slot] and Score(worn[slot].stats, w, dps) or 0 end
+	local function value(slot, dps) return worn[slot] and Score(worn[slot].stats, w, dps, dps and Speed(worn[slot].id)) or 0 end
 	local function add(section, ...)
 		local row = GearRow(char, ...)
 		if row then row.section = section plan.rows[#plan.rows + 1] = row end
@@ -139,11 +162,13 @@ local function AddGear(plan, char, level, mode)
 		weapon = add("weapon", "2h", "Two-hander", Choose(char, { 17 }, level, w, "dps", now, mode), now, worn[16])
 	else
 		if worn[16] and worn[16].two then main = main * 0.6 end -- one two-hander stands for both hands
-		weapon = add("weapon", "main", "Main hand", Choose(char, { 13, 21 }, level, w, "dps", main, mode), main, worn[16])
+		local only = ONLY[build.id] or {}
+		if only.main and worn[16] and worn[16].sub ~= only.main then main = main * 0.6 end
+		weapon = add("weapon", "main", "Main hand", Choose(char, { 13, 21 }, level, w, "dps", main, mode, only.main and function(i) return i.sub == only.main end), main, worn[16])
 		local slots = style == "dual" and { 13, 22 } or style == "shield" and { 14 } or { 23 }
 		local label = style == "dual" and "Off hand" or style == "shield" and "Shield" or "Held in off hand"
 		local now = value(17, "odps")
-		add("weapon", "off", label, Choose(char, slots, level, w, "odps", now, mode, function(i) return not weapon or i.id ~= weapon.id end), now, worn[17])
+		add("weapon", "off", label, Choose(char, slots, level, w, "odps", now, mode, function(i) return (not weapon or i.id ~= weapon.id) and (not only.off or i.sub == only.off) end), now, worn[17])
 	end
 	if (w.rdps or 0) > 0 then
 		local now = value(18, "rdps")
