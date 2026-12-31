@@ -93,8 +93,15 @@ local function Choose(char, slots, level, weights, dps, now, mode, filter)
 		if a.pay ~= b.pay then return a.pay < b.pay end
 		return a.item.id < b.item.id
 	end)
-	for i = #list, 9, -1 do list[i] = nil end
-	return list
+	-- Only what asks for no profession; the best eight of those.
+	local out = {}
+	for _, c in ipairs(list) do
+		if ns.Free(c.item.id) then
+			out[#out + 1] = c
+			if #out == 8 then break end
+		end
+	end
+	return out
 end
 
 local function GearRow(char, key, label, list, now, wear, base)
@@ -179,20 +186,21 @@ local function AddSupplies(plan, char, level, mode, weapon)
 			end
 			local want = char.want[s.key] or s[mode]
 			if best and want > 0 and not char.hide[s.key] then
-				local dear
-				if mode == "eco" and ns.HasTSM() then
-					-- The strongest one that is not too dear; with none, the strongest that is for sale.
-					local pick
-					for i = best, math.max(1, best - 1), -1 do
-						local p, listed = ns.Price(s.steps[i][2])
-						if listed and p <= cap then pick = i break end
+				-- The strongest one that is for sale (or lies in the bags); in Economy one that is not too dear, if there is one.
+				local dear, pick, any
+				for i = best, math.max(1, best - 2), -1 do
+					local id = s.steps[i][2]
+					local p, listed = ns.Price(id)
+					local own = ns.Have(char, id) + ns.Bought(char, id) >= want
+					if (own or listed or not ns.HasTSM()) and ns.Free(id) then
+						any = any or i
+						if own or mode ~= "eco" or not p or p <= cap then pick = i break end
 					end
-					if not pick then
-						local p = ns.Price(s.steps[best][2])
-						dear = p and p > cap
-					end
-					best = pick or best
 				end
+				if not pick and any then pick, dear = any, true end
+				best = pick
+			end
+			if best and want > 0 and not char.hide[s.key] then
 				local step = s.steps[best]
 				local price, listed = ns.Price(step[2])
 				local have, coming = ns.Have(char, step[2]), ns.Bought(char, step[2])
@@ -200,7 +208,8 @@ local function AddSupplies(plan, char, level, mode, weapon)
 					need = want, have = have, coming = coming, price = price, dear = dear, away = ns.HasTSM() and not listed,
 					note = ("%s   |cffb8b2a4%s|r"):format(s.name, step[6]) }
 			end
-			if soon and want > 0 and not char.hide[s.key] then
+			local _, sold = ns.Price(soon and soon[2] or 0)
+			if soon and (sold or not ns.HasTSM()) and want > 0 and not char.hide[s.key] and ns.Free(soon[2]) then
 				plan.soon[#plan.soon + 1] = { kind = "soon", section = "soon", key = "soon" .. s.key, id = soon[2], name = soon[3], icon = soon[4], q = soon[5], need = want,
 					have = ns.Have(char, soon[2]), coming = ns.Bought(char, soon[2]), price = ns.Price(soon[2]),
 					note = ("|cffffd100Level %d|r   |cffb8b2a4%s|r"):format(soon[1], soon[6]) }
@@ -223,12 +232,25 @@ local function AddEnchants(plan, char, level, mode)
 	for _, p in ipairs(PLACES) do
 		local slot, at, label = p[1], p[2], p[3]
 		local fits = not (slot == 17 and style ~= "2h" or slot == 13 and style == "2h" or slot == 14 and style ~= "shield")
-		local best
-		for _, e in ipairs(fits and list[slot] or {}) do
-			if e[1] == mode and e[2] <= level then best = e[3] end
-		end
 		local key = "e" .. at
 		local worn = char.worn[at]
+		-- The best one whose materials are all for sale or in the bags; without any of the chosen plan, one of the cheaper plan.
+		local function find(plan)
+			local best
+			for _, e in ipairs(fits and list[slot] or {}) do
+				if e[1] == plan and e[2] <= level then
+					local all = true
+					for _, m in ipairs(ns.ENCHANTS[e[3]].mats) do
+						local id = m[1]
+						local _, listed = ns.Price(id)
+						if ns.HasTSM() and not listed and (left[id] or ns.HaveMat(char, id) + ns.Bought(char, id)) < m[2] then all = false end
+					end
+					if all then best = e[3] end
+				end
+			end
+			return best
+		end
+		local best = find(mode) or mode == "max" and find("eco") or nil
 		local new = gear[slot == 17 and "2h" or slot == 13 and "main" or slot == 14 and "off" or "s" .. slot]
 		if best and not char.hide[key] and (worn or new) then
 			local e = ns.ENCHANTS[best]

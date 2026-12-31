@@ -224,7 +224,7 @@ local function Draw()
 	for key in pairs(char.hide) do if type(key) ~= "string" or key:sub(1, 1) ~= "#" then away = away + 1 end end
 	win.hidden:SetShown(away > 0)
 	win.hidden.text:SetText(("Bring back %d hidden"):format(away))
-	win.tsm:SetText(ns.HasTSM() and "" or "|cffff9a5cTradeSkillMaster is not loaded: no prices|r")
+	win.tsm:SetText(ns.HasTSM() and "" or "|cffff9a5cTradeSkillMaster is not loaded: no prices, and not known what is for sale|r")
 end
 
 local function Characters()

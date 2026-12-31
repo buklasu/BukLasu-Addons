@@ -2,7 +2,7 @@
 local ADDON, ns = ...
 BukLasuShopping = ns
 
-local DEFAULTS = { mode = "eco", budget = 100, auto = true, remind = true, scale = 100, bar = false, icon = {}, chars = {}, closed = {} }
+local DEFAULTS = { mode = "eco", budget = 100, auto = true, remind = true, scale = 100, bar = false, icon = {}, chars = {}, closed = {}, free = {} }
 local EQUIP = { [1] = 1, [2] = 2, [3] = 3, [5] = 5, [6] = 6, [7] = 7, [8] = 8, [9] = 9, [10] = 10, [11] = 11, [12] = 12, [13] = 13, [14] = 14, [15] = 15, [16] = 16, [17] = 17, [18] = 18 }
 -- weapon subclass -> the skill it needs
 local SKILL = { [0] = 44, [1] = 172, [2] = 45, [3] = 46, [4] = 54, [5] = 160, [6] = 229, [7] = 43, [8] = 55, [10] = 136, [13] = 473, [15] = 173, [16] = 176, [18] = 226, [19] = 228 }
@@ -167,6 +167,45 @@ end
 function ns.FreshPrices() asked = {} end
 
 ---------------------------------------------------------------
+-- Things anyone can use
+---------------------------------------------------------------
+-- The item's own window says what it asks for. Anything but a level (a profession, a reputation, a rank) is not for this list.
+-- true: free to use, false: not, nil: the game has not sent the item yet.
+local waiting = {}
+local function ReadNeeds(id)
+	local ok, data = pcall(C_TooltipInfo.GetItemByID, id)
+	if not ok or not data or not data.lines or #data.lines < 2 then return end
+	local start = (ITEM_REQ_SKILL or "Requires %s"):match("^(.-)%s*%%") -- "Requires"
+	local level = (ITEM_MIN_LEVEL or "Requires Level %d"):match("^(.-)%s*%%")
+	if not start or start == "" then return true end
+	for _, line in ipairs(data.lines) do
+		local text = line.leftText
+		if ns.Hidden(text) then return end
+		if type(text) == "string" then
+			text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+			if text:sub(1, #start) == start and text:sub(1, #level) ~= level then return false end
+		end
+	end
+	return true
+end
+
+function ns.Free(id)
+	if not C_TooltipInfo or not C_TooltipInfo.GetItemByID then return true end
+	local known = ns.db.free[id]
+	if known ~= nil then return known end
+	if C_Item.IsItemDataCachedByID and not C_Item.IsItemDataCachedByID(id) then
+		if not waiting[id] then
+			waiting[id] = true
+			C_Item.RequestLoadItemDataByID(id)
+		end
+		return
+	end
+	known = ReadNeeds(id)
+	if known ~= nil then ns.db.free[id] = known end
+	return known
+end
+
+---------------------------------------------------------------
 -- Events
 ---------------------------------------------------------------
 local queued
@@ -205,6 +244,9 @@ function handlers.ADDON_LOADED(name)
 	for k, v in pairs(DEFAULTS) do
 		if type(ns.db[k]) ~= type(v) then ns.db[k] = type(v) == "table" and {} or v end
 	end
+	-- A new version of the game may ask for other things.
+	local build = GetBuildInfo and select(2, GetBuildInfo()) or ""
+	if ns.db.freeBuild ~= build then ns.db.free, ns.db.freeBuild = {}, build end
 end
 
 function handlers.PLAYER_LOGIN()
@@ -239,6 +281,16 @@ function handlers.PLAYER_LEVEL_UP(level)
 		end
 		if #new > 0 and ns.db.remind then ns.Say(("Level %d: new on the list: %s"):format(level, table.concat(new, ", "))) end
 	end)
+end
+
+local arrived
+function handlers.ITEM_DATA_LOAD_RESULT(id, ok)
+	if not waiting[id] then return end
+	waiting[id] = nil
+	if not ok then ns.db.free[id] = false end -- the game does not know it
+	if arrived then return end
+	arrived = true
+	C_Timer.After(0.3, function() arrived = nil ns.Changed() end)
 end
 
 handlers.BAG_UPDATE_DELAYED = See
