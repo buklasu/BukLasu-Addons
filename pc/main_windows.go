@@ -2,6 +2,7 @@ package main
 
 import (
 	_ "embed"
+	"fmt"
 	"log"
 	"os"
 	"path/filepath"
@@ -14,9 +15,10 @@ import (
 )
 
 const (
-	title  = "BukLasu Addons"
-	width  = 1074
-	height = 674
+	title     = "BukLasu Addons"
+	quietFlag = "--quiet"
+	width     = 1074
+	height    = 674
 )
 
 var (
@@ -68,9 +70,12 @@ func alreadyOpen() bool {
 			}
 		}
 	}
-	if h, _, _ := user32.NewProc("FindWindowW").Call(0, ptr(title)); h != 0 {
-		user32.NewProc("ShowWindow").Call(h, 9)
-		user32.NewProc("SetForegroundWindow").Call(h)
+	if len(os.Args) > 1 && os.Args[1] == quietFlag {
+		return true
+	}
+	if h, _, _ := user32.NewProc("FindWindowW").Call(ptr("BukLasuTray"), 0); h != 0 {
+		user32.NewProc("AllowSetForegroundWindow").Call(uintptr(0xffffffff))
+		user32.NewProc("PostMessageW").Call(h, trayCall, 0, 0)
 	}
 	return true
 }
@@ -106,7 +111,7 @@ func pickFolder(owner uintptr) string {
 
 func main() {
 	runtime.LockOSThread()
-	quiet := len(os.Args) > 1 && os.Args[1] == "--quiet"
+	quiet := len(os.Args) > 1 && os.Args[1] == quietFlag
 	base, err := os.UserCacheDir()
 	if err != nil {
 		message("Nie mogę znaleźć folderu na ustawienia.")
@@ -125,16 +130,44 @@ func main() {
 		selftest(app)
 		return
 	}
-	if quiet { // started with Windows: the window comes only when it needs the user
-		app.refresh(true)
-		for app.state().Busy {
-			time.Sleep(200 * time.Millisecond)
+	app.startOnce()
+
+	// The icon by the clock is always there; the window comes when it is called.
+	wanted, leaving := !quiet, false
+	var hwnd uintptr
+	show := func() {
+		wanted = true
+		if hwnd != 0 {
+			user32.NewProc("ShowWindow").Call(hwnd, 9)
+			user32.NewProc("SetForegroundWindow").Call(hwnd)
 		}
-		news := app.state().Self.New != ""
-		for _, r := range app.state().Rows {
-			news = news || r.Update && r.Installed && r.Wait != "held"
+	}
+	leave := func() {
+		if app.state().Busy {
+			return // never in the middle of an update
 		}
-		if !news {
+		leaving, closing = true, true
+		if hwnd != 0 {
+			user32.NewProc("PostMessageW").Call(hwnd, wmClose, 0, 0)
+		}
+	}
+	icon := newTray(show, leave, func() []trayItem {
+		count, start := app.state().Count.On, autostart()
+		return []trayItem{
+			{"Otwórz", false, show},
+			{"Licz mój gear w tle", count, func() { _, _ = app.call("option", Args{ID: "count", On: !count}) }},
+			{"Włączaj razem z Windowsem", start, func() { _ = setAutostart(!start) }},
+			{"", false, nil},
+			{"Zamknij program", false, leave},
+		}
+	})
+	defer icon.remove()
+	go app.countLoop()
+	go app.tellTray(icon)
+	if quiet {
+		go app.quietStart(icon)
+		waitInTray(func() bool { return wanted || leaving })
+		if leaving {
 			return
 		}
 	}
@@ -162,19 +195,20 @@ func main() {
 		return
 	}
 	defer w.Destroy()
-	hwnd := uintptr(w.Window())
+	hwnd = uintptr(w.Window())
+	keepWindow(hwnd)
 	send := user32.NewProc("PostMessageW")
 	// A sharp small icon for the taskbar.
 	var module windows.Handle
 	_ = windows.GetModuleHandleEx(0, nil, &module)
 	for kind, size := range []float64{metric(49), metric(11)} {
-		icon, _, _ := user32.NewProc("LoadImageW").Call(uintptr(module), 1, 1, uintptr(size), uintptr(size), 0)
-		user32.NewProc("SendMessageW").Call(hwnd, 0x80, uintptr(kind), icon)
+		pic, _, _ := user32.NewProc("LoadImageW").Call(uintptr(module), 1, 1, uintptr(size), uintptr(size), 0)
+		user32.NewProc("SendMessageW").Call(hwnd, 0x80, uintptr(kind), pic)
 	}
 
 	app.release = func() { _ = windows.CloseHandle(lock) }
 	app.reclaim = func() { takeLock() }
-	app.quit = func() { send.Call(hwnd, 0x10, 0, 0) }
+	app.quit = func() { closing = true; send.Call(hwnd, wmClose, 0, 0) }
 
 	picking := false
 	err = w.Bind("rpc", func(method string, in Args) (any, error) {
@@ -187,10 +221,7 @@ func main() {
 			case "min":
 				user32.NewProc("ShowWindow").Call(hwnd, 6)
 			case "close":
-				if app.state().Busy {
-					return nil, nil // never in the middle of an update
-				}
-				send.Call(hwnd, 0x10, 0, 0)
+				user32.NewProc("ShowWindow").Call(hwnd, 0) // to the icon by the clock
 			}
 			return nil, nil
 		case "pick":
@@ -236,5 +267,73 @@ func selftest(app *App) {
 		log.Println("backup", app.backup(x, "v1", true), "swap", app.swap(x, filepath.Dir(src), []string{d}))
 		b, _ := os.ReadFile(filepath.Join(app.set.Folder, d, "a.lua"))
 		log.Println("content", string(b), len(app.copies()))
+	}
+}
+
+// startOnce turns on starting with Windows the first time; later it is up to the user.
+func (a *App) startOnce() {
+	a.mu.Lock()
+	first := !a.set.Trayed
+	if first {
+		a.set.Trayed = true
+		a.save()
+	}
+	a.mu.Unlock()
+	if first || autostart() { // again also when the program lies somewhere else now
+		if err := setAutostart(true); err != nil {
+			log.Println("autostart:", err)
+		}
+	}
+}
+
+// quietStart looks for news without a window and says when something waits for the user.
+func (a *App) quietStart(t *tray) {
+	a.mu.Lock()
+	off := a.set.NoCheck
+	a.mu.Unlock()
+	if !off {
+		a.refresh(true)
+		for a.state().Busy {
+			time.Sleep(time.Second)
+		}
+		s, n := a.state(), 0
+		for _, r := range s.Rows {
+			if r.Update && r.Installed && r.Wait != "held" {
+				n++
+			}
+		}
+		if s.Self.New != "" {
+			t.say("Jest nowa wersja launchera. Kliknij, żeby ją wgrać.")
+		} else if n > 0 {
+			t.say("Czeka aktualizacja addonu. Kliknij, żeby zobaczyć.")
+		}
+	}
+	ticking.Do(func() { go a.keepFresh() })
+}
+
+// tellTray keeps the words over the icon true and says when new answers are ready.
+func (a *App) tellTray(t *tray) {
+	was, last := false, ""
+	for ; ; time.Sleep(2 * time.Second) {
+		a.mu.Lock()
+		c := a.countState()
+		a.mu.Unlock()
+		text, name := title, ""
+		for _, r := range c.Rows {
+			if r.State == "now" {
+				name = r.Name
+			}
+		}
+		if name != "" {
+			text = fmt.Sprintf("%s: %s, %s %.0f%%", title, name, c.Phase, c.Pct)
+		}
+		if text != last {
+			t.tip(text)
+			last = text
+		}
+		if was && name == "" && c.Error == "" && c.On && c.Path == "" {
+			t.say("Twój gear policzony. Zrób /reload w grze.")
+		}
+		was = name != ""
 	}
 }

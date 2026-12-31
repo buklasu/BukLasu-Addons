@@ -77,6 +77,8 @@ type Settings struct {
 	NoCheck   bool              `json:"no_check"`
 	NoWarn    bool              `json:"no_warn"`
 	NoAuto    bool              `json:"no_auto"`
+	NoCount   bool              `json:"no_count"`
+	Trayed    bool              `json:"trayed"`         // starting with Windows was turned on once, the rest is up to the user
 	Held      map[string]string `json:"held,omitempty"` // newest release at the time he chose another one
 }
 
@@ -139,7 +141,8 @@ type State struct {
 	Autostart bool   `json:"autostart"`
 	Auto      bool   `json:"auto"`
 
-	Self Launcher `json:"self"`
+	Self  Launcher `json:"self"`
+	Count Count    `json:"count"`
 }
 
 type job struct {
@@ -166,6 +169,7 @@ type App struct {
 	ask      *Ask
 	answer   chan bool
 	self     Launcher
+	count    counter
 	seen     string // settings.json as last read or written
 
 	release, reclaim, quit func() // the single-window lock and the end of the program
@@ -507,6 +511,9 @@ func hashes(base string, dirs []string) (map[string]string, error) {
 				b = bytes.ReplaceAll(b, []byte("\r\n"), []byte("\n"))
 			}
 			rel, _ := filepath.Rel(base, p)
+			if filepath.ToSlash(rel) == ownFile {
+				return nil
+			}
 			h := sha1.Sum(b)
 			out[filepath.ToSlash(rel)] = hex.EncodeToString(h[:])
 			return nil
@@ -1074,7 +1081,7 @@ func (a *App) state() State {
 	manual := a.manuals()
 	s := State{Folder: a.set.Folder, Game: gameRunning(), Checking: a.checking, Busy: a.busy, Checked: a.checked, Error: a.err,
 		Rows: []Row{}, Copies: a.copies(), Ask: a.ask, HasKey: a.set.Key != "", KeyError: a.keyErr, KeyBusy: a.keyBusy, KeyFail: a.keyFail,
-		AutoCheck: !a.set.NoCheck, Warn: !a.set.NoWarn, Autostart: autostart(), Auto: !a.set.NoAuto, Self: a.self}
+		AutoCheck: !a.set.NoCheck, Warn: !a.set.NoWarn, Autostart: autostart(), Auto: !a.set.NoAuto, Self: a.self, Count: a.countState()}
 	for i := range s.Copies {
 		s.Copies[i].Tag = short(s.Copies[i].Tag)
 	}
@@ -1251,6 +1258,8 @@ func (a *App) call(method string, in Args) (any, error) {
 			a.set.NoCheck = !in.On
 		case "warn":
 			a.set.NoWarn = !in.On
+		case "count":
+			a.set.NoCount = !in.On
 		case "auto":
 			a.set.NoAuto = !in.On
 		case "autostart":

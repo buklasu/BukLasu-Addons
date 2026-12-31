@@ -16,6 +16,8 @@ func main() {
 		apiBase, rawBase = v, v
 	}
 	app := newApp(os.Getenv("DATA"))
+	countTick = time.Second
+	go app.countLoop()
 	if v := os.Getenv("BREAK"); v != "" && v == version { // a launcher that will not start
 		os.Exit(3)
 	}
