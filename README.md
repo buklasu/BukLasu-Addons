@@ -27,6 +27,7 @@ on every push to its main branch (`v<version>-buklasu<N>`), with release notes a
 | Taxi Portal | [buklasu/PortalShopV2](https://github.com/buklasu/PortalShopV2) | PC and Steam Deck |
 | BukLasu Windows | [buklasu/BukLasuWindows](https://github.com/buklasu/BukLasuWindows) | PC and Steam Deck |
 | BukLasu Setup | [`setup/`](setup) in this repo, releases `setup-v*` | PC and Steam Deck |
+| BukLasu Shopping | [`shopping/`](shopping) in this repo, releases `shopping-v*` | PC and Steam Deck |
 
 ## What the plugin does
 

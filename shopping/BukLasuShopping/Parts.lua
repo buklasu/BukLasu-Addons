@@ -1,0 +1,267 @@
+-- Buttons, texts and lists in the look of the BukLasu menu.
+local ADDON, ns = ...
+
+local FONT = "Fonts\\FRIZQT__.TTF"
+local BRONZE = { 0.66, 0.47, 0.26 }
+local made, painted, arts = 0, {}, {}
+ns.QUALITY = { [0] = { 0.62, 0.62, 0.62 }, { 0.95, 0.95, 0.95 }, { 0.12, 1, 0 }, { 0.2, 0.55, 1 }, { 0.72, 0.32, 1 }, { 1, 0.5, 0 } }
+
+-- The colors chosen in the BukLasu menu are used here too.
+function ns.Look() return BukLasuSetupDB and BukLasuSetupDB.menu or ns.LOOK end
+function ns.Accent() return ns.ACCENT[ns.Look().accent or "gold"] or ns.ACCENT.gold end
+function ns.Metal() return ns.METAL[ns.Look().metal or "bronze"] or BRONZE end
+local function Paint(fn) painted[#painted + 1] = fn fn(ns.Accent(), ns.Metal()) end
+ns.Paint = Paint
+function ns.Repaint()
+	for _, art in ipairs(arts) do art.Look(ns.Look()) end
+	for _, fn in ipairs(painted) do fn(ns.Accent(), ns.Metal()) end
+end
+
+function ns.Text(parent, size, text, r, g, b, line)
+	local f = parent:CreateFontString(nil, "OVERLAY")
+	f:SetFont(FONT, size, line or "")
+	f:SetShadowColor(0, 0, 0, 1)
+	f:SetShadowOffset(1, -1)
+	f:SetTextColor(r or 0.93, g or 0.91, b or 0.86)
+	f:SetJustifyH("LEFT")
+	f:SetText(text or "")
+	return f
+end
+local Text = ns.Text
+
+function ns.Fill(parent, layer, r, g, b, a, sub)
+	local t = parent:CreateTexture(nil, layer or "BACKGROUND", nil, sub or 0)
+	t:SetColorTexture(r, g, b, a)
+	return t
+end
+local Fill = ns.Fill
+
+function ns.Border(parent, width)
+	local l = {}
+	for i = 1, 4 do l[i] = Fill(parent, "BORDER", 1, 1, 1, 1, 2) end
+	l[1]:SetPoint("TOPLEFT") l[1]:SetPoint("TOPRIGHT") l[1]:SetHeight(width or 1)
+	l[2]:SetPoint("BOTTOMLEFT") l[2]:SetPoint("BOTTOMRIGHT") l[2]:SetHeight(width or 1)
+	l[3]:SetPoint("TOPLEFT") l[3]:SetPoint("BOTTOMLEFT") l[3]:SetWidth(width or 1)
+	l[4]:SetPoint("TOPRIGHT") l[4]:SetPoint("BOTTOMRIGHT") l[4]:SetWidth(width or 1)
+	return function(c, a) for i = 1, 4 do l[i]:SetColorTexture(c[1], c[2], c[3], a or 1) end end
+end
+
+function ns.Tip(frame, title, ...)
+	local lines = { ... }
+	frame:HookScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		GameTooltip:SetText(title, 1, 0.82, 0.12)
+		for _, l in ipairs(lines) do GameTooltip:AddLine(l, 0.95, 0.95, 0.95, true) end
+		GameTooltip:Show()
+	end)
+	frame:HookScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
+-- Named, because the gamepad presses buttons by their name.
+function ns.Button(parent, text, w, run, size, h)
+	made = made + 1
+	local b = CreateFrame("Button", "BukLasuShoppingButton" .. made, parent)
+	b:SetSize(w, h or 26)
+	b:RegisterForClicks("LeftButtonUp")
+	Fill(b, "BACKGROUND", 0.05, 0.045, 0.04, 0.85):SetAllPoints()
+	local glow = Fill(b, "BACKGROUND", 1, 1, 1, 0.12, 1)
+	glow:SetPoint("TOPLEFT", 1, -1)
+	glow:SetPoint("BOTTOMRIGHT", -1, 1)
+	b.over = false
+	local color = ns.Border(b)
+	b.text = Text(b, size or 13, text)
+	b.text:SetPoint("CENTER")
+	local function dress()
+		local a, m = ns.Accent(), ns.Metal()
+		color(b.on and a or m, 0.9)
+		glow:SetShown(b.on or b.over)
+		glow:SetColorTexture(a[1], a[2], a[3], b.on and 0.24 or 0.16)
+		if b.on then b.text:SetTextColor(1, 0.96, 0.85) else b.text:SetTextColor(a[1], a[2], a[3]) end
+	end
+	function b.Set(on) b.on = on dress() end
+	b:SetScript("OnEnter", function() b.over = true dress() end)
+	b:SetScript("OnLeave", function() b.over = false dress() end)
+	b:SetScript("OnClick", function(self) PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON) run(self) end)
+	Paint(dress)
+	return b
+end
+
+function ns.Check(parent, size, run)
+	made = made + 1
+	local b = CreateFrame("Button", "BukLasuShoppingButton" .. made, parent)
+	b:SetSize(size, size)
+	Fill(b, "BACKGROUND", 0.03, 0.028, 0.025, 0.95):SetAllPoints()
+	local color = ns.Border(b)
+	local mark = b:CreateTexture(nil, "ARTWORK")
+	mark:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+	mark:SetPoint("CENTER", 1, 0)
+	mark:SetSize(size * 1.35, size * 1.35)
+	b.mark = mark
+	function b.Set(on, half)
+		mark:SetShown(on)
+		mark:SetVertexColor(1, half and 0.82 or 1, half and 0.2 or 1)
+		mark:SetDesaturated(false)
+	end
+	Paint(function(_, m) color(m, 0.9) end)
+	b:SetScript("OnClick", function(self) PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON) run(self) end)
+	return b
+end
+
+function ns.Icon(parent, size)
+	local f = CreateFrame("Frame", nil, parent)
+	f:SetSize(size, size)
+	f.tex = f:CreateTexture(nil, "ARTWORK")
+	f.tex:SetPoint("TOPLEFT", 1, -1)
+	f.tex:SetPoint("BOTTOMRIGHT", -1, 1)
+	f.tex:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+	f.color = ns.Border(f, size > 40 and 2 or 1)
+	return f
+end
+
+-- A window: stone, riveted metal, moved by any free place, closed with Escape, its place remembered.
+function ns.Window(name, w, h, most)
+	local f = CreateFrame("Frame", name, UIParent)
+	f:Hide()
+	f:SetSize(w, h)
+	f:SetPoint("CENTER")
+	f:SetFrameStrata("HIGH")
+	f:SetToplevel(true)
+	f:EnableMouse(true)
+	f:SetMovable(true)
+	f:SetClampedToScreen(true)
+	f:RegisterForDrag("LeftButton")
+	local function place()
+		local at = ns.db.places and ns.db.places[name]
+		f:ClearAllPoints()
+		if at then f:SetPoint("CENTER", UIParent, "CENTER", at[1] / f:GetScale(), at[2] / f:GetScale()) else f:SetPoint("CENTER") end
+	end
+	function f.Size(percent)
+		-- Never larger than the screen: on the Deck it shrinks to fit.
+		local fit = math.min(UIParent:GetWidth() / (w + 30), UIParent:GetHeight() / (h + 30))
+		f:SetScale(math.min((percent or 100) / 100, fit))
+		place()
+	end
+	f:SetScript("OnDragStart", f.StartMoving)
+	f:SetScript("OnDragStop", function()
+		f:StopMovingOrSizing()
+		local x, y = f:GetCenter()
+		local px, py = UIParent:GetCenter()
+		ns.db.places = ns.db.places or {}
+		ns.db.places[name] = { x * f:GetScale() - px, y * f:GetScale() - py }
+		place()
+	end)
+	arts[#arts + 1] = ns.Dress(f, most or 0.5, nil, ns.Look())
+	tinsert(UISpecialFrames, name)
+	return f
+end
+
+---------------------------------------------------------------
+-- A list to choose from
+---------------------------------------------------------------
+local drop
+function ns.Drop(from, items) -- { text, run, on }
+	if drop and drop:IsShown() and drop.from == from then drop:Hide() return end
+	if not drop then
+		drop = CreateFrame("Button", "BukLasuShoppingDrop", UIParent)
+		drop:SetAllPoints(UIParent)
+		drop:SetFrameStrata("FULLSCREEN_DIALOG")
+		drop:RegisterForClicks("AnyUp")
+		drop:SetScript("OnClick", drop.Hide)
+		drop.box = CreateFrame("Frame", nil, drop)
+		Fill(drop.box, "BACKGROUND", 0.06, 0.055, 0.05, 0.98):SetAllPoints()
+		local color = ns.Border(drop.box)
+		Paint(function(_, m) color(m, 1) end)
+		drop.rows = {}
+		tinsert(UISpecialFrames, "BukLasuShoppingDrop")
+	end
+	drop.from = from
+	local w = math.max(from:GetWidth(), 190)
+	for i, it in ipairs(items) do
+		local b = drop.rows[i]
+		if not b then
+			b = ns.Button(drop.box, "", w, function(self) drop:Hide() self.run() end)
+			drop.rows[i] = b
+		end
+		b.run = it[2]
+		b.text:SetText(it[1])
+		b:SetWidth(w - 8)
+		b.Set(it[3] or false)
+		b:ClearAllPoints()
+		b:SetPoint("TOPLEFT", 4, -4 - (i - 1) * 28)
+		b:Show()
+	end
+	for i = #items + 1, #drop.rows do drop.rows[i]:Hide() end
+	drop.box:SetScale(from:GetEffectiveScale() / UIParent:GetEffectiveScale())
+	drop.box:SetSize(w, #items * 28 + 6)
+	drop.box:ClearAllPoints()
+	drop.box:SetPoint("TOPLEFT", from, "BOTTOMLEFT", 0, -2)
+	drop:Show()
+end
+
+---------------------------------------------------------------
+-- A scrolling page with a thin bar
+---------------------------------------------------------------
+function ns.Scroll(parent, w)
+	local s = CreateFrame("ScrollFrame", nil, parent)
+	s.page = CreateFrame("Frame", nil, s)
+	s.page:SetSize(w, 10)
+	s:SetScrollChild(s.page)
+	local bar = CreateFrame("Slider", nil, parent)
+	bar:SetOrientation("VERTICAL")
+	bar:SetPoint("TOPLEFT", s, "TOPRIGHT", 6, 0)
+	bar:SetPoint("BOTTOMLEFT", s, "BOTTOMRIGHT", 6, 0)
+	bar:SetWidth(8)
+	Fill(bar, "BACKGROUND", 0, 0, 0, 0.5):SetAllPoints()
+	bar:SetThumbTexture("Interface\\Buttons\\WHITE8X8")
+	bar:GetThumbTexture():SetSize(8, 46)
+	Paint(function(_, m) bar:GetThumbTexture():SetVertexColor(m[1], m[2], m[3]) end)
+	bar:SetScript("OnValueChanged", function(_, v) s:SetVerticalScroll(v) end)
+	s:EnableMouseWheel(true)
+	s:SetScript("OnMouseWheel", function(_, d) bar:SetValue(bar:GetValue() - d * 60) end)
+	function s.Fit(tall)
+		s.page:SetHeight(math.max(tall, 1))
+		local more = math.max(0, tall - s:GetHeight())
+		bar:SetMinMaxValues(0, more)
+		bar:SetShown(more > 0)
+		if bar:GetValue() > more then bar:SetValue(more) end
+	end
+	bar:SetMinMaxValues(0, 0)
+	bar:SetValue(0)
+	s.bar = bar
+	return s
+end
+
+---------------------------------------------------------------
+-- A line of text to copy
+---------------------------------------------------------------
+local copy
+function ns.ShowCopy(title, text)
+	if not copy then
+		copy = ns.Window("BukLasuShoppingCopy", 520, 120, 0.3)
+		copy:SetFrameStrata("DIALOG")
+		copy.title = Text(copy, 13)
+		copy.title:SetPoint("TOPLEFT", 26, -24)
+		Paint(function(a) copy.title:SetTextColor(a[1], a[2], a[3]) end)
+		local box = CreateFrame("EditBox", "BukLasuShoppingCopyBox", copy)
+		box:SetFont(FONT, 14, "")
+		box:SetPoint("TOPLEFT", 30, -54)
+		box:SetPoint("RIGHT", -30, 0)
+		box:SetHeight(28)
+		box:SetAutoFocus(false)
+		box:SetScript("OnEscapePressed", function() copy:Hide() end)
+		box:SetScript("OnTextChanged", function(self, user) if user then self:SetText(copy.line) self:HighlightText() end end)
+		box:SetScript("OnKeyUp", function(_, key)
+			if key == "C" and (IsControlKeyDown() or IsMetaKeyDown()) then C_Timer.After(0.1, function() copy:Hide() end) end
+		end)
+		Fill(box, "BACKGROUND", 0, 0, 0, 0.6):SetAllPoints()
+		copy.box = box
+		CreateFrame("Button", nil, copy, "UIPanelCloseButton"):SetPoint("TOPRIGHT", -8, -8)
+	end
+	copy.line = text
+	copy.Size(ns.db.scale)
+	copy.title:SetText(title)
+	copy:Show()
+	copy.box:SetText(text)
+	copy.box:SetFocus()
+	copy.box:HighlightText()
+end

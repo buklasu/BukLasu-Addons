@@ -35,6 +35,15 @@
       "folders": ["BukLasuSetup"],
       "match": "exact",
       "description": "Ustawienia addonów w jednym oknie i gotowy start nowej postaci. PC i Steam Deck."
+    },
+    {
+      "id": "buklasu-shopping",
+      "name": "BukLasu Shopping",
+      "repo": "buklasu/BukLasu-Addons",
+      "asset_prefix": "BukLasuShopping",
+      "folders": ["BukLasuShopping"],
+      "match": "exact",
+      "description": "Lista zakupów na każdy poziom z cenami z TSM i rotacja w obrazkach. PC i Steam Deck."
     }
   ]
 }

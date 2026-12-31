@@ -1,0 +1,37 @@
+name: Release BukLasu Shopping
+
+# A new version in shopping/BukLasuShopping/BukLasuShopping.toc publishes the addon as shopping-v<version>.
+# It is never the "latest" release: the Decky plugin installs from that one.
+
+on:
+  push:
+    branches: [main]
+    paths: ['shopping/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: shopping-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Release a new version
+        run: |
+          version=$(sed -n 's/^## Version: *v\{0,1\}//p' shopping/BukLasuShopping/BukLasuShopping.toc | tr -d '\r')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Bad version"; exit 1; }
+          tag="shopping-v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then echo "$tag is already out"; exit 0; fi
+          zip="$RUNNER_TEMP/BukLasuShopping-v$version.zip"
+          (cd shopping && zip -r "$zip" BukLasuShopping)
+          printf '## Zmiany\n- %s\n\nPo aktualizacji wyłącz i włącz grę ponownie.\n\n<!-- restart: yes -->\n' "$(git log -1 --pretty='%s')" > "$RUNNER_TEMP/notes.md"
+          gh release create "$tag" "$zip" --target "$GITHUB_SHA" \
+            --title "BukLasu Shopping v$version" --notes-file "$RUNNER_TEMP/notes.md" --latest=false

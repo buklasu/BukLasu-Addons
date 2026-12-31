@@ -1,0 +1,26 @@
+## Interface: 16001
+## Title: |cff73b8ffShopping|r |cffffd100BukLasu|r
+## Notes: What to buy at every level: weapons, gear, potions, elixirs, enchants. Prices from TradeSkillMaster, Economy or Max. And the rotation in pictures. /shop
+## Version: v0.1.0
+## Author: BukLasu
+## IconTexture: Interface\Icons\INV_Misc_Bag_10_Green
+## OptionalDeps: TradeSkillMaster, BukLasuSetup
+## SavedVariables: BukLasuShoppingDB
+
+Libs\LibStub.lua
+Libs\CallbackHandler-1.0.lua
+Libs\LibDataBroker-1.1.lua
+Libs\LibDBIcon-1.0.lua
+Style.lua
+Data\Classes.lua
+Data\Gear.lua
+Data\Supplies.lua
+Data\Enchants.lua
+Data\Rotations.lua
+Core.lua
+Plan.lua
+Auction.lua
+Parts.lua
+Window.lua
+Rotation.lua
+Options.lua
