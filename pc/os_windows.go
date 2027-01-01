@@ -15,7 +15,10 @@ import (
 	"golang.org/x/sys/windows/registry"
 )
 
-const runKey = `Software\Microsoft\Windows\CurrentVersion\Run`
+const (
+	runKey      = `Software\Microsoft\Windows\CurrentVersion\Run`
+	approvedKey = `Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run`
+)
 
 func blob(b []byte) *windows.DataBlob {
 	if len(b) == 0 {
@@ -145,8 +148,17 @@ func autostart() bool {
 		return false
 	}
 	defer k.Close()
-	_, _, err = k.GetStringValue(appName)
-	return err == nil
+	if _, _, err = k.GetStringValue(appName); err != nil {
+		return false
+	}
+	// Turned off in the Task Manager: Windows keeps the line but does not start it.
+	if s, err := registry.OpenKey(registry.CURRENT_USER, approvedKey, registry.QUERY_VALUE); err == nil {
+		defer s.Close()
+		if b, _, err := s.GetBinaryValue(appName); err == nil && len(b) > 0 && b[0]&1 == 1 {
+			return false
+		}
+	}
+	return true
 }
 
 func setAutostart(on bool) error {
@@ -164,6 +176,20 @@ func setAutostart(on bool) error {
 	exe, err := os.Executable()
 	if err != nil {
 		return err
+	}
+	return startWithWindows(exe)
+}
+
+// startWithWindows writes the line and lifts a ban from the Task Manager, as the user has just asked for it.
+func startWithWindows(exe string) error {
+	k, _, err := registry.CreateKey(registry.CURRENT_USER, runKey, registry.SET_VALUE)
+	if err != nil {
+		return err
+	}
+	defer k.Close()
+	if s, err := registry.OpenKey(registry.CURRENT_USER, approvedKey, registry.SET_VALUE); err == nil {
+		_ = s.DeleteValue(appName)
+		s.Close()
 	}
 	return k.SetStringValue(appName, `"`+exe+`" --quiet`)
 }

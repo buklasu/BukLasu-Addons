@@ -122,6 +122,18 @@ func main() {
 	if f, err := os.Create(filepath.Join(data, "log.txt")); err == nil {
 		log.SetOutput(f)
 	}
+	log.Println("start", version, os.Args)
+	flag := ""
+	if len(os.Args) > 1 {
+		flag = os.Args[1]
+	}
+	if flag == uninstallFlag {
+		uninstall()
+		return
+	}
+	if (flag == "" || flag == quietFlag) && settle(quiet) {
+		return
+	}
 	if alreadyOpen() {
 		return
 	}
@@ -131,6 +143,7 @@ func main() {
 		return
 	}
 	app.startOnce()
+	app.markHome()
 
 	// The icon by the clock is always there; the window comes when it is called.
 	wanted, leaving := !quiet, false
@@ -142,14 +155,15 @@ func main() {
 			user32.NewProc("SetForegroundWindow").Call(hwnd)
 		}
 	}
-	leave := func() {
+	leave := func() bool {
 		if app.state().Busy {
-			return // never in the middle of an update
+			return false // never in the middle of an update
 		}
 		leaving, closing = true, true
 		if hwnd != 0 {
 			user32.NewProc("PostMessageW").Call(hwnd, wmClose, 0, 0)
 		}
+		return true
 	}
 	icon := newTray(show, leave, func() []trayItem {
 		count, start := app.state().Count.On, autostart()
@@ -158,12 +172,15 @@ func main() {
 			{"Licz mój gear w tle", count, func() { _, _ = app.call("option", Args{ID: "count", On: !count}) }},
 			{"Włączaj razem z Windowsem", start, func() { _ = setAutostart(!start) }},
 			{"", false, nil},
-			{"Zamknij program", false, leave},
+			{"Zamknij program", false, func() { leave() }},
 		}
 	})
 	defer icon.remove()
 	go app.countLoop()
 	go app.tellTray(icon)
+	if flag == installedFlag {
+		icon.say("Zainstalowany. Od teraz włącza się z Windowsem i czeka tutaj, przy zegarku.")
+	}
 	if quiet {
 		go app.quietStart(icon)
 		waitInTray(func() bool { return wanted || leaving })
@@ -279,7 +296,7 @@ func (a *App) startOnce() {
 		a.save()
 	}
 	a.mu.Unlock()
-	if first || autostart() { // again also when the program lies somewhere else now
+	if (first || autostart()) && (atHome() || !exists(homeExe())) { // again also when the program lies somewhere else now
 		if err := setAutostart(true); err != nil {
 			log.Println("autostart:", err)
 		}
@@ -289,8 +306,17 @@ func (a *App) startOnce() {
 // quietStart looks for news without a window and says when something waits for the user.
 func (a *App) quietStart(t *tray) {
 	a.mu.Lock()
+	greet := !a.set.Greeted
+	if greet {
+		a.set.Greeted = true
+		a.save()
+	}
 	off := a.set.NoCheck
 	a.mu.Unlock()
+	if greet { // once, so that it is known where to look
+		time.Sleep(5 * time.Second)
+		t.say("Włączyłem się razem z Windowsem i czekam tutaj, przy zegarku.")
+	}
 	if !off {
 		a.refresh(true)
 		for a.state().Busy {

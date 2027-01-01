@@ -4,8 +4,10 @@ package main
 // there without drawing anything until somebody calls it.
 
 import (
+	"log"
 	"os/exec"
 	"syscall"
+	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -15,6 +17,7 @@ const (
 	trayTitle = "BukLasu Addons Tray"
 	trayClick = 0x8000 + 11 // WM_APP is taken by the web view
 	trayCall  = 0x8000 + 12 // another copy was started: show yourself
+	trayQuit  = 0x8000 + 13 // a newer one is being installed: 1 leaving, 2 busy
 	wmClose   = 0x10
 )
 
@@ -38,7 +41,7 @@ type tray struct {
 	icon    notifyIcon
 	created uint32 // the taskbar was made again, for example after Explorer crashed
 	open    func()
-	quit    func()
+	quit    func() bool
 	menu    func() []trayItem
 }
 
@@ -75,6 +78,12 @@ var trayProc = windows.NewCallback(func(hwnd, msg, wp, lp uintptr) uintptr {
 			t.show(hwnd)
 		}
 		return 0
+	case msg == trayQuit:
+		if t.quit() {
+			user32.NewProc("PostMessageW").Call(hwnd, 0, 0, 0) // wakes the loop that waits in the tray
+			return 1
+		}
+		return 2
 	case msg == trayCall:
 		t.open()
 		return 0
@@ -89,7 +98,7 @@ var trayProc = windows.NewCallback(func(hwnd, msg, wp, lp uintptr) uintptr {
 })
 
 // newTray must be called on the thread that will read the messages.
-func newTray(open, quit func(), menu func() []trayItem) *tray {
+func newTray(open func(), quit func() bool, menu func() []trayItem) *tray {
 	var module windows.Handle
 	_ = windows.GetModuleHandleEx(0, nil, &module)
 	wc := struct {
@@ -112,7 +121,17 @@ func newTray(open, quit func(), menu func() []trayItem) *tray {
 	t.icon.Size = uint32(unsafe.Sizeof(t.icon))
 	put(t.icon.Tip[:], title)
 	theTray = t
-	shellIcon(0, &t.icon)
+	if !shellIcon(0, &t.icon) {
+		go func() { // right after the start of Windows the taskbar may not listen yet
+			for i := 0; i < 150; i++ {
+				time.Sleep(2 * time.Second)
+				if shellIcon(1, &t.icon) || shellIcon(0, &t.icon) {
+					log.Println("tray: on after", i+1)
+					return
+				}
+			}
+		}()
+	}
 	return t
 }
 

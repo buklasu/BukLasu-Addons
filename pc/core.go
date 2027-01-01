@@ -78,7 +78,8 @@ type Settings struct {
 	NoWarn    bool              `json:"no_warn"`
 	NoAuto    bool              `json:"no_auto"`
 	NoCount   bool              `json:"no_count"`
-	Trayed    bool              `json:"trayed"`         // starting with Windows was turned on once, the rest is up to the user
+	Trayed    bool              `json:"trayed"` // starting with Windows was turned on once, the rest is up to the user
+	Greeted   bool              `json:"greeted"`
 	Held      map[string]string `json:"held,omitempty"` // newest release at the time he chose another one
 }
 
