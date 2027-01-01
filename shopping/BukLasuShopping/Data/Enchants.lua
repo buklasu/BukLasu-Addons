@@ -29,6 +29,7 @@ ns.ENCHANT_PLAN = {
 		[9] = { { "eco", 1, 1248459 }, { "max", 1, 1248498 } },
 		[13] = { { "max", 1, 1248805 } },
 		[17] = { { "eco", 1, 7793 }, { "max", 1, 1248805 } },
+		[23] = { { "max", 50, 1219577 } },
 	},
 	heal = {
 		[2] = { { "max", 1, 1249058 } },
@@ -37,6 +38,7 @@ ns.ENCHANT_PLAN = {
 		[9] = { { "eco", 1, 1248459 }, { "max", 1, 1248498 } },
 		[13] = { { "max", 1, 1248805 } },
 		[17] = { { "eco", 1, 7793 }, { "max", 1, 1248805 } },
+		[23] = { { "max", 50, 1219579 } },
 	},
 	tank = {
 		[2] = { { "max", 1, 1249019 } },
@@ -52,6 +54,8 @@ ns.ENCHANT_PLAN = {
 }
 -- enchant -> name, icon, Enchanting skill (0: not known), materials { item, count }
 ns.ENCHANTS = {
+	[1219577] = { name = "Enchant Off-Hand - Superior Intellect", icon = 135913, skill = 300, mats = { { 20725, 2 }, { 16204, 18 }, { 7082, 2 } } },
+	[1219579] = { name = "Enchant Off-Hand - Wisdom", icon = 135913, skill = 300, mats = { { 14344, 6 }, { 16204, 18 }, { 7082, 1 }, { 7080, 1 } } },
 	[7745] = { name = "Enchant 2H Weapon - Minor Impact", icon = 135913, skill = 100, mats = { { 10940, 1 }, { 10978, 1 } } },
 	[7748] = { name = "Enchant Chest - Lesser Stamina", icon = 135913, skill = 60, mats = { { 10940, 1 }, { 10938, 1 } } },
 	[7776] = { name = "Enchant Chest - Lesser Intellect", icon = 135913, skill = 80, mats = { { 10938, 2 } } },
@@ -93,6 +97,10 @@ ns.ENCHANTS = {
 }
 -- item -> { name, icon, quality, vendor price }
 ns.MATS = {
+	[20725] = { "Nexus Crystal", 132880, 4, 0 },
+	[16204] = { "Illusion Dust", 132856, 1, 0 },
+	[7082] = { "Essence of Air", 136022, 2, 0 },
+	[7080] = { "Essence of Water", 136007, 2, 0 },
 	[7078] = { "Essence of Fire", 135830, 2, 0 },
 	[7909] = { "Aquamarine", 134088, 2, 0 },
 	[10938] = { "Lesser Magic Essence", 132867, 2, 0 },

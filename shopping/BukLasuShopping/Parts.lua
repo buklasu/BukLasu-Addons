@@ -41,6 +41,16 @@ function ns.PolishText(parent, size, text, r, g, b)
 	return f
 end
 
+-- How tall a text with many lines is. It gets a line more than it asks for: the game measures this font a hair
+-- too low, and then leaves out the last line, or the only one.
+function ns.Tall(f, size)
+	f:SetHeight(0)
+	local h = math.max(size, f:GetStringHeight() or 0)
+	f:SetJustifyV("TOP")
+	f:SetHeight(h + size + 4)
+	return h
+end
+
 function ns.Fill(parent, layer, r, g, b, a, sub)
 	local t = parent:CreateTexture(nil, layer or "BACKGROUND", nil, sub or 0)
 	t:SetColorTexture(r, g, b, a)
@@ -225,6 +235,44 @@ function ns.Drop(from, items) -- { text, run, on }
 	drop.box:ClearAllPoints()
 	drop.box:SetPoint("TOPLEFT", from, "BOTTOMLEFT", 0, -2)
 	drop:Show()
+end
+
+-- The level between the arrows: a click unfolds all sixty, a click on one goes straight there.
+local grid
+function ns.LevelButton(parent)
+	local b = ns.Button(parent, "", 108, function(self)
+		if grid and grid:IsShown() then grid:Hide() return end
+		if not grid then
+			grid = CreateFrame("Button", "BukLasuShoppingLevels", UIParent)
+			grid:SetAllPoints(UIParent)
+			grid:SetFrameStrata("FULLSCREEN_DIALOG")
+			grid:RegisterForClicks("AnyUp")
+			grid:SetScript("OnClick", grid.Hide)
+			grid.box = CreateFrame("Frame", nil, grid)
+			grid.box:SetSize(10 * 34 + 8, 6 * 30 + 6)
+			Fill(grid.box, "BACKGROUND", 0.06, 0.055, 0.05, 0.98):SetAllPoints()
+			local color = ns.Border(grid.box)
+			Paint(function(_, m) color(m, 1) end)
+			grid.all = {}
+			for i = 1, 60 do
+				local one = ns.Button(grid.box, tostring(i), 32, function() grid:Hide() ns.GoLevel(i) end)
+				one:SetPoint("TOPLEFT", 5 + (i - 1) % 10 * 34, -4 - math.floor((i - 1) / 10) * 30)
+				grid.all[i] = one
+			end
+			tinsert(UISpecialFrames, "BukLasuShoppingLevels")
+		end
+		local char = ns.Who()
+		for i, one in ipairs(grid.all) do
+			one.Set(i == ns.Level(char))
+			one.text:SetText(not char.look and i == char.level and ("|cff7fe07f%d|r"):format(i) or i) -- green: its own level
+		end
+		grid.box:SetScale(self:GetEffectiveScale() / UIParent:GetEffectiveScale())
+		grid.box:ClearAllPoints()
+		grid.box:SetPoint("TOP", self, "BOTTOM", 0, -2)
+		grid:Show()
+	end, 14)
+	function b.Tell(char) b.text:SetText(("%sLevel %d|r"):format((ns.ahead or 0) ~= 0 and "|cff7fd4ff" or "|cfff2ede0", ns.Level(char))) end
+	return b
 end
 
 ---------------------------------------------------------------

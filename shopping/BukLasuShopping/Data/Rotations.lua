@@ -488,6 +488,49 @@ ns.ROTATIONS = {
 				},
 			},
 		},
+		["arcane-fire"] = {
+			{ "Jeden przeciwnik",
+				{ "Zanim zaczniesz",
+					{ 1459, "Miej zawsze na sobie.", "Daje więcej Intellect, czyli więcej many. Działa godzinę." }, -- Arcane Intellect
+					{ 168, "Miej zawsze na sobie, do 34 poziomu.", "Daje więcej pancerza, a kto cię uderzy, może zostać spowolniony.", unless = 6117 }, -- Frost Armor
+					{ 6117, "Miej zawsze na sobie.", "Mana wraca też podczas rzucania czarów.", level = 34 }, -- Mage Armor
+					{ 759, "Zrób przed walką i użyj, gdy kończy się mana.", "Robi kamień, który w walce oddaje manę.", level = 28 }, -- Conjure Mana Agate
+				},
+				{ "W walce", loop = true,
+					{ 11366, "Gdy masz 3 ładunki Heating Up, najlepiej przy 4 Arcane Blast.", "Wielka kula ognia. Długo się rzuca.", talent = true }, -- Pyroblast
+					{ 2136, "Zawsze, gdy jest gotowy. Daje ładunki Heating Up.", "Natychmiastowe obrażenia od ognia.", level = 6 }, -- Fire Blast
+					{ 5143, "Gdy masz darmowe z Missile Barrage. Do 20 poziomu zawsze.", "Pociski, które lecą w cel przez 3 sekundy.", level = 8 }, -- Arcane Missiles
+					{ 1326079, "Gdy jest gotowy i masz 4 Arcane Blast. Wcześniej, gdy masz mało many.", "Mocny czar. Im więcej masz many, tym mocniejszy.", talent = true }, -- Arcane Wrath
+					{ 400574, "Cały czas, gdy reszta się odnawia.", "Każdy następny bije mocniej, ale kosztuje więcej many. Zbiera się do 4 razy.", talent = true }, -- Arcane Blast
+					{ 133, "Cały czas, dopóki nie masz Arcane Blast.", "Kula ognia, która jeszcze chwilę pali.", unless = 400574 }, -- Fireball
+					{ 5019, "Na dobicie, żeby oszczędzać manę.", "Strzela różdżką za darmo, bez many." }, -- Shoot
+				},
+				{ "Gdy się przyda",
+					{ 12042, "Na mocnych wrogów, gdy masz dużo many.", "Przez 15 sekund czary biją o 30% mocniej i kosztują o 30% więcej many.", talent = true }, -- Arcane Power
+					{ 12043, "Zaraz po Arcane Power, potem Arcane Wrath albo Pyroblast.", "Następny czar rzucasz od razu, bez czekania.", talent = true }, -- Presence of Mind
+					{ 133, "Zamiast Arcane Blast, gdy wróg jest odporny na Arcane.", "Kula ognia, która jeszcze chwilę pali." }, -- Fireball
+					{ 2948, "Gdy wróg jest odporny na Arcane, a masz mało czasu.", "Szybki czar od ognia. Z talentem wróg dostaje potem więcej od ognia.", level = 22 }, -- Scorch
+					{ 12051, "Gdy skończyła się mana, a walka jeszcze trwa.", "Przez 8 sekund bardzo szybko wraca mana. Nie ruszaj się. Odnawia się 8 minut.", level = 20 }, -- Evocation
+					{ 2139, "Gdy wróg rzuca groźny czar.", "Przerywa czar i blokuje wrogowi ten rodzaj magii na 10 sekund.", level = 24 }, -- Counterspell
+				},
+				{ "Gdy jest źle",
+					{ 122, "Gdy wróg do ciebie dobiegł. Potem się odsuń.", "Przymraża wrogów wokół do ziemi, najwyżej na 8 sekund.", level = 10 }, -- Frost Nova
+					{ 1953, "Żeby szybko odskoczyć.", "Przeskakujesz kawałek do przodu i uwalniasz się z ogłuszenia.", level = 20 }, -- Blink
+					{ 118, "Na drugiego wroga.", "Zamienia wroga w owcę na 20 sekund. Obrażenia ją odczarowują.", level = 8 }, -- Polymorph
+				},
+			},
+			{ "Kilku wrogów",
+				{ "W walce", loop = true,
+					{ 2120, "Na początku, gdy stoją razem.", "Słup ognia: rani wrogów w wybranym miejscu i jeszcze pali ziemię 8 sekund.", level = 16 }, -- Flamestrike
+					{ 1449, "Cały czas, gdy tank ich trzyma, a ty stoisz blisko.", "Natychmiast rani wszystkich wokół ciebie.", level = 14 }, -- Arcane Explosion
+					{ 10, "Z daleka, gdy stoją w miejscu.", "Przez 8 sekund lodowa burza rani wrogów w wybranym miejscu.", level = 20 }, -- Blizzard
+				},
+				{ "Gdy jest źle",
+					{ 122, "Gdy ruszyli na ciebie. Potem odejdź.", "Przymraża wrogów wokół do ziemi, najwyżej na 8 sekund.", level = 10 }, -- Frost Nova
+					{ 1953, "Żeby szybko odskoczyć.", "Przeskakujesz kawałek do przodu i uwalniasz się z ogłuszenia.", level = 20 }, -- Blink
+				},
+			},
+		},
 		["fire"] = {
 			{ "Jeden przeciwnik",
 				{ "Zanim zaczniesz",

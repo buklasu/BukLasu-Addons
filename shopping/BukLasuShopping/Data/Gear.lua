@@ -2966,7 +2966,7 @@ ns.GEAR[13] = [==[
 2194|Diamond Hammer|133043|3|20|2|4|0|0|16.2|2.5||sta=4,str=3
 2235|Brackclaw|135651|2|16|2|15|0|0|10.31|1.6||agi=2,str=2
 2236|Blackfang|135638|3|20|2|15|0|0|16.33|1.5||r_shadow=5,spi=2
-2243|Hand of Edward the Odd|133489|4|57|2|4|0|0|45.0|1.6||int=13,spi=10
+2243|Hand of Edward the Odd|133489|4|57|2|4|0|0|45.0|1.6||int=13,spi=10,sp=90
 2266|Stonesplinter Dagger|135644|2|8|2|15|0|0|7.0|1.5||agi=1
 2632|Curved Dagger|135637|2|9|2|15|0|0|7.19|1.6||
 2819|Cross Dagger|135641|2|23|2|15|0|0|14.62|1.3||
@@ -3114,13 +3114,13 @@ ns.GEAR[13] = [==[
 279261|Greenhammer|7957558|4|60|2|4|0|0|47.39|2.3|c|agi=8,hit=1,sta=12
 ]==]
 ns.GEAR[14] = [==[
-1168|Skullflame Shield|134947|4|54|4|6|0|2256|0|0||r_fire=10,r_shadow=10
-1169|Blackskull Shield|136162|4|41|4|6|0|1795|0|0||barmor=100,exp=10,hp5=15,sta=5
-1203|Aegis of Stormwind|134952|3|49|4|6|0|1867|0|0||sta=15,str=6
-1204|The Green Tower|134952|4|36|4|6|0|1308|0|0||sta=7,str=7
-1979|Wall of the Dead|134948|4|45|4|6|0|1937|0|0||sta=15,str=11
+1168|Skullflame Shield|134947|4|54|4|6|0|2256|0|0||r_fire=10,r_shadow=10,bv=40
+1169|Blackskull Shield|136162|4|41|4|6|0|1795|0|0||barmor=100,exp=10,hp5=15,sta=5,bv=30
+1203|Aegis of Stormwind|134952|3|49|4|6|0|1867|0|0||sta=15,str=6,bv=33
+1204|The Green Tower|134952|4|36|4|6|0|1308|0|0||sta=7,str=7,bv=25
+1979|Wall of the Dead|134948|4|45|4|6|0|1937|0|0||sta=15,str=11,bv=34
 2021|Green Carapace Shield|134321|2|16|4|6|0|428|0|0||r_nature=4
-2040|Troll Protector|134962|3|43|4|6|0|1676|0|0||block=2,sta=10
+2040|Troll Protector|134962|3|43|4|6|0|1676|0|0||block=2,sta=10,bv=27
 3651|Veteran Shield|134955|2|10|4|6|0|328|0|0||str=2
 3652|Hunting Buckler|134955|2|9|4|6|0|311|0|0||int=1,sta=1
 3653|Ceremonial Buckler|134955|2|10|4|6|0|328|0|0||spi=2
@@ -3131,9 +3131,9 @@ ns.GEAR[14] = [==[
 4065|Combat Shield|134951|2|31|4|6|0|678|0|0||sta=2,str=7
 4066|Insignia Buckler|134956|2|30|4|6|0|661|0|0||spi=7,sta=3
 4067|Glyphed Buckler|134956|2|34|4|6|0|728|0|0||spi=7,sta=4
-4068|Chief Brigadier Shield|134952|2|35|4|6|0|963|0|0||sta=9
-4069|Blackforge Buckler|134956|2|42|4|6|0|1465|0|0||spi=10,sta=3
-4070|Jouster's Crest|134948|2|36|4|6|0|1051|0|0||barmor=50,sta=9
+4068|Chief Brigadier Shield|134952|2|35|4|6|0|963|0|0||sta=9,bv=17
+4069|Blackforge Buckler|134956|2|42|4|6|0|1465|0|0||spi=10,sta=3,bv=22
+4070|Jouster's Crest|134948|2|36|4|6|0|1051|0|0||barmor=50,sta=9,bv=17
 4290|Dust Bowl|134955|2|13|4|6|0|378|0|0||spi=2,str=2
 4444|Black Husk Shield|134321|2|21|4|6|0|511|0|0||spi=4,sta=3
 4477|Nefarious Buckler|134948|2|31|4|6|0|678|0|0||sta=7,str=3
@@ -3155,17 +3155,17 @@ ns.GEAR[14] = [==[
 7331|Phalanx Shield|134953|2|29|4|6|0|645|0|0||
 7463|Sentinel Buckler|134956|2|33|4|6|0|711|0|0||
 7465|Knight's Crest|134952|2|34|4|6|0|728|0|0||
-7495|Captain's Buckler|134956|2|39|4|6|0|1380|0|0||
-7496|Field Plate Shield|134951|2|38|4|6|0|1257|0|0||
-7536|Champion's Wall Shield|134949|2|43|4|6|0|1493|0|0||
-7537|Gothic Shield|134953|2|44|4|6|0|1521|0|0||
-7787|Resplendent Guardian|134948|3|26|4|6|0|680|0|0||block=1,sta=7
-8134|Myrmidon's Defender|134948|2|46|4|6|0|1578|0|0||agi=2,spi=11,sta=2
-8135|Chromite Shield|134950|2|41|4|6|0|1436|0|0||sta=10,str=3
-8275|Ebonhold Buckler|134950|2|51|4|6|0|1720|0|0||spi=12,sta=4
-8282|Valorous Shield|134948|2|46|4|6|0|1578|0|0||sta=9,str=6
-8313|Hero's Buckler|134953|2|57|4|6|0|1890|0|0||int=12,str=7
-8320|Alabaster Shield|134950|2|52|4|6|0|1748|0|0||sta=13,str=3
+7495|Captain's Buckler|134956|2|39|4|6|0|1380|0|0||bv=20
+7496|Field Plate Shield|134951|2|38|4|6|0|1257|0|0||bv=19
+7536|Champion's Wall Shield|134949|2|43|4|6|0|1493|0|0||bv=23
+7537|Gothic Shield|134953|2|44|4|6|0|1521|0|0||bv=23
+7787|Resplendent Guardian|134948|3|26|4|6|0|680|0|0||block=1,sta=7,bv=14
+8134|Myrmidon's Defender|134948|2|46|4|6|0|1578|0|0||agi=2,spi=11,sta=2,bv=25
+8135|Chromite Shield|134950|2|41|4|6|0|1436|0|0||sta=10,str=3,bv=21
+8275|Ebonhold Buckler|134950|2|51|4|6|0|1720|0|0||spi=12,sta=4,bv=30
+8282|Valorous Shield|134948|2|46|4|6|0|1578|0|0||sta=9,str=6,bv=25
+8313|Hero's Buckler|134953|2|57|4|6|0|1890|0|0||int=12,str=7,bv=36
+8320|Alabaster Shield|134950|2|52|4|6|0|1748|0|0||sta=13,str=3,bv=31
 9753|Nomad Buckler|134956|2|7|4|6|0|239|0|0||
 9764|Cadet Shield|134955|2|8|4|6|0|274|0|0||
 9778|Bandit Buckler|134955|2|15|4|6|0|411|0|0||
@@ -3176,48 +3176,48 @@ ns.GEAR[14] = [==[
 9843|Banded Shield|134955|2|28|4|6|0|628|0|0||
 9858|Archer's Buckler|134955|2|31|4|6|0|678|0|0||
 9873|Renegade Shield|134953|2|32|4|6|0|695|0|0||
-9899|Jazeraint Shield|134951|2|37|4|6|0|1148|0|0||
-9918|Brigade Defender|134949|2|40|4|6|0|1408|0|0||
-9935|Embossed Plate Shield|134951|2|40|4|6|0|1408|0|0||
-9958|Warmonger's Buckler|134948|2|45|4|6|0|1550|0|0||
-9974|Overlord's Shield|135971|2|47|4|6|0|1606|0|0||
-10078|Lord's Crest|135964|2|48|4|6|0|1635|0|0||
-10093|Revenant Deflector|134952|2|49|4|6|0|1663|0|0||
-10158|Mercurial Guard|134951|2|59|4|6|0|1946|0|0||
-10195|Crusader's Shield|134956|2|50|4|6|0|1691|0|0||
-10204|Heavy Lamellar Shield|134955|2|50|4|6|0|1691|0|0||
-10271|Masterwork Shield|134948|2|60|4|6|0|1975|0|0||
-10362|Ornate Shield|135940|2|53|4|6|0|1776|0|0||
-10363|Engraved Wall|134949|2|55|4|6|0|1833|0|0||
-10364|Templar Shield|134951|2|53|4|6|0|1776|0|0||
-10365|Emerald Shield|134950|2|54|4|6|0|1805|0|0||
-10366|Demon Guard|136185|2|58|4|6|0|1918|0|0||
-10367|Hyperion Shield|135940|2|60|4|6|0|1975|0|0||
-12997|Redbeard Crest|134948|3|19|4|6|0|547|0|0||sta=3,str=6
-13079|Shield of Thorsen|134956|3|25|4|6|0|661|0|0||barmor=50,str=7
-13081|Skullance Shield|134948|3|33|4|6|0|814|0|0||agi=4,sta=5,str=8
-13082|Mountainside Buckler|134961|3|41|4|6|0|1612|0|0||int=5,spi=12
-13083|Garrett Family Crest|134951|3|57|4|6|0|2121|0|0||agi=5,int=4,spi=17
+9899|Jazeraint Shield|134951|2|37|4|6|0|1148|0|0||bv=18
+9918|Brigade Defender|134949|2|40|4|6|0|1408|0|0||bv=20
+9935|Embossed Plate Shield|134951|2|40|4|6|0|1408|0|0||bv=20
+9958|Warmonger's Buckler|134948|2|45|4|6|0|1550|0|0||bv=24
+9974|Overlord's Shield|135971|2|47|4|6|0|1606|0|0||bv=26
+10078|Lord's Crest|135964|2|48|4|6|0|1635|0|0||bv=27
+10093|Revenant Deflector|134952|2|49|4|6|0|1663|0|0||bv=28
+10158|Mercurial Guard|134951|2|59|4|6|0|1946|0|0||bv=37
+10195|Crusader's Shield|134956|2|50|4|6|0|1691|0|0||bv=29
+10204|Heavy Lamellar Shield|134955|2|50|4|6|0|1691|0|0||bv=29
+10271|Masterwork Shield|134948|2|60|4|6|0|1975|0|0||bv=38
+10362|Ornate Shield|135940|2|53|4|6|0|1776|0|0||bv=32
+10363|Engraved Wall|134949|2|55|4|6|0|1833|0|0||bv=34
+10364|Templar Shield|134951|2|53|4|6|0|1776|0|0||bv=32
+10365|Emerald Shield|134950|2|54|4|6|0|1805|0|0||bv=33
+10366|Demon Guard|136185|2|58|4|6|0|1918|0|0||bv=36
+10367|Hyperion Shield|135940|2|60|4|6|0|1975|0|0||bv=38
+12997|Redbeard Crest|134948|3|19|4|6|0|547|0|0||sta=3,str=6,bv=11
+13079|Shield of Thorsen|134956|3|25|4|6|0|661|0|0||barmor=50,str=7,bv=14
+13081|Skullance Shield|134948|3|33|4|6|0|814|0|0||agi=4,sta=5,str=8,bv=19
+13082|Mountainside Buckler|134961|3|41|4|6|0|1612|0|0||int=5,spi=12,bv=25
+13083|Garrett Family Crest|134951|3|57|4|6|0|2121|0|0||agi=5,int=4,spi=17,bv=39
 14607|Hawkeye's Buckler|134956|2|32|4|6|0|695|0|0||int=6,str=5
 14608|Dokebi Buckler|134955|2|26|4|6|0|595|0|0||int=5,sta=3
 14729|War Paint Shield|134964|2|15|4|6|0|411|0|0||spi=2,str=2
-14777|Ravager's Shield|134948|2|39|4|6|0|1380|0|0||int=7,spi=6,str=3
-14780|Khan's Buckler|134951|2|44|4|6|0|1521|0|0||agi=3,int=9,sta=5
-14790|Protector Buckler|134948|2|49|4|6|0|1663|0|0||agi=3,int=10,spi=5
-14800|Bloodlust Buckler|134955|2|54|4|6|0|1805|0|0||int=7,spi=11
-14812|Warstrike Buckler|134966|2|59|4|6|0|1946|0|0||spi=15,sta=3
-14825|Symbolic Crest|134961|2|38|4|6|0|1257|0|0||spi=4,sta=7,str=4
-14842|Tyrant's Shield|134963|2|43|4|6|0|1493|0|0||sta=5,str=9
-14852|Sunscale Shield|134948|2|49|4|6|0|1663|0|0||spi=3,sta=10,str=5
-14902|Saltstone Shield|134958|2|36|4|6|0|1051|0|0||
-14912|Brutish Shield|134948|2|45|4|6|0|1550|0|0||
-14916|Jade Deflector|134967|2|48|4|6|0|1635|0|0||
-14930|Lofty Shield|134963|2|52|4|6|0|1748|0|0||
-14947|Warbringer's Shield|134965|2|41|4|6|0|1436|0|0||
-14954|Bloodforged Shield|134951|2|46|4|6|0|1578|0|0||
-14964|High Chief's Shield|134966|2|51|4|6|0|1720|0|0||
-14973|Glorious Shield|134961|2|55|4|6|0|1833|0|0||
-14982|Exalted Shield|134948|2|60|4|6|0|1975|0|0||
+14777|Ravager's Shield|134948|2|39|4|6|0|1380|0|0||int=7,spi=6,str=3,bv=20
+14780|Khan's Buckler|134951|2|44|4|6|0|1521|0|0||agi=3,int=9,sta=5,bv=23
+14790|Protector Buckler|134948|2|49|4|6|0|1663|0|0||agi=3,int=10,spi=5,bv=28
+14800|Bloodlust Buckler|134955|2|54|4|6|0|1805|0|0||int=7,spi=11,bv=33
+14812|Warstrike Buckler|134966|2|59|4|6|0|1946|0|0||spi=15,sta=3,bv=37
+14825|Symbolic Crest|134961|2|38|4|6|0|1257|0|0||spi=4,sta=7,str=4,bv=19
+14842|Tyrant's Shield|134963|2|43|4|6|0|1493|0|0||sta=5,str=9,bv=23
+14852|Sunscale Shield|134948|2|49|4|6|0|1663|0|0||spi=3,sta=10,str=5,bv=28
+14902|Saltstone Shield|134958|2|36|4|6|0|1051|0|0||bv=17
+14912|Brutish Shield|134948|2|45|4|6|0|1550|0|0||bv=24
+14916|Jade Deflector|134967|2|48|4|6|0|1635|0|0||bv=27
+14930|Lofty Shield|134963|2|52|4|6|0|1748|0|0||bv=31
+14947|Warbringer's Shield|134965|2|41|4|6|0|1436|0|0||bv=21
+14954|Bloodforged Shield|134951|2|46|4|6|0|1578|0|0||bv=25
+14964|High Chief's Shield|134966|2|51|4|6|0|1720|0|0||bv=30
+14973|Glorious Shield|134961|2|55|4|6|0|1833|0|0||bv=34
+14982|Exalted Shield|134948|2|60|4|6|0|1975|0|0||bv=38
 15014|Lupine Buckler|134955|2|12|4|6|0|361|0|0||
 15113|Rigid Buckler|134955|2|18|4|6|0|461|0|0||
 15123|Robust Buckler|134956|2|23|4|6|0|545|0|0||
@@ -3238,31 +3238,31 @@ ns.GEAR[14] = [==[
 15543|Wicked Chain Shield|134955|2|29|4|6|0|645|0|0||
 15552|Thick Scale Shield|134953|2|31|4|6|0|678|0|0||
 15563|Pillager's Shield|134953|2|32|4|6|0|695|0|0||
-15569|Marauder's Crest|134952|2|35|4|6|0|963|0|0||
-15584|Sparkleshell Shield|134951|2|36|4|6|0|1051|0|0||
-15592|Steadfast Buckler|134957|2|38|4|6|0|1257|0|0||
-15604|Ancient Defender|134949|2|41|4|6|0|1436|0|0||
-15618|Bonelink Wall Shield|134949|2|42|4|6|0|1465|0|0||
-15621|Gryphon Mail Buckler|134948|2|46|4|6|0|1578|0|0||
-15633|Formidable Crest|134950|2|47|4|6|0|1606|0|0||
-15648|Ironhide Shield|134965|2|51|4|6|0|1720|0|0||
-15657|Merciless Shield|134948|2|52|4|6|0|1748|0|0||
-15667|Impenetrable Wall|134949|2|56|4|6|0|1861|0|0||
-15675|Magnificent Guard|134951|2|57|4|6|0|1890|0|0||
-15687|Triumphant Shield|134948|2|60|4|6|0|1975|0|0||
-15887|Heroic Guard|134950|2|57|4|6|0|1890|0|0||
-15890|Vanguard Shield|134956|2|54|4|6|0|1805|0|0||spi=5,sta=12
+15569|Marauder's Crest|134952|2|35|4|6|0|963|0|0||bv=17
+15584|Sparkleshell Shield|134951|2|36|4|6|0|1051|0|0||bv=17
+15592|Steadfast Buckler|134957|2|38|4|6|0|1257|0|0||bv=19
+15604|Ancient Defender|134949|2|41|4|6|0|1436|0|0||bv=21
+15618|Bonelink Wall Shield|134949|2|42|4|6|0|1465|0|0||bv=22
+15621|Gryphon Mail Buckler|134948|2|46|4|6|0|1578|0|0||bv=25
+15633|Formidable Crest|134950|2|47|4|6|0|1606|0|0||bv=26
+15648|Ironhide Shield|134965|2|51|4|6|0|1720|0|0||bv=30
+15657|Merciless Shield|134948|2|52|4|6|0|1748|0|0||bv=31
+15667|Impenetrable Wall|134949|2|56|4|6|0|1861|0|0||bv=35
+15675|Magnificent Guard|134951|2|57|4|6|0|1890|0|0||bv=36
+15687|Triumphant Shield|134948|2|60|4|6|0|1975|0|0||bv=38
+15887|Heroic Guard|134950|2|57|4|6|0|1890|0|0||bv=36
+15890|Vanguard Shield|134956|2|54|4|6|0|1805|0|0||spi=5,sta=12,bv=33
 15891|Hulking Shield|134965|2|21|4|6|0|511|0|0||sta=5
 15892|Slayer's Shield|134961|2|27|4|6|0|611|0|0||agi=3,str=6
 15893|Prospector's Buckler|134955|2|16|4|6|0|428|0|0||int=3,sta=1
 15894|Bristlebark Buckler|134955|2|20|4|6|0|495|0|0||agi=2,int=4
-15943|Imbued Shield|134956|2|56|4|6|0|1861|0|0||sta=14,str=3
+15943|Imbued Shield|134956|2|56|4|6|0|1861|0|0||sta=14,str=3,bv=35
 15990|Enduring Shield|134951|2|34|4|6|0|728|0|0||agi=3,sta=4,str=6
-15991|Warleader's Shield|134953|2|58|4|6|0|1918|0|0||agi=4,sta=14
-18168|Force Reactive Disk|135741|4|60|4|6|0|2468|0|0|c|barmor=80,sta=11
-18673|Avalanchion's Stony Hide|134949|3|55|4|6|0|2057|0|0||bv=12,sta=16
-22198|Jagged Obsidian Shield|134968|4|60|4|6|0|2645|0|0|c|block=2,r_arcane=5,r_fire=5,r_frost=5,r_nature=5,r_shadow=5
-279262|Evergreen Shield|7956963|4|60|4|6|0|2468|0|0|c|crit=1,heal=23,sp_arcane=8,sp_fire=8,sp_frost=8,sp_holy=8,sp_nature=8,sp_shadow=8,sta=16
+15991|Warleader's Shield|134953|2|58|4|6|0|1918|0|0||agi=4,sta=14,bv=36
+18168|Force Reactive Disk|135741|4|60|4|6|0|2468|0|0|c|barmor=80,sta=11,bv=44
+18673|Avalanchion's Stony Hide|134949|3|55|4|6|0|2057|0|0||bv=50,sta=16
+22198|Jagged Obsidian Shield|134968|4|60|4|6|0|2645|0|0|c|block=2,r_arcane=5,r_fire=5,r_frost=5,r_nature=5,r_shadow=5,bv=48
+279262|Evergreen Shield|7956963|4|60|4|6|0|2468|0|0|c|crit=1,heal=23,sp_arcane=8,sp_fire=8,sp_frost=8,sp_holy=8,sp_nature=8,sp_shadow=8,sta=16,bv=44
 ]==]
 ns.GEAR[15] = [==[
 2098|Double-barreled Shotgun|135617|3|22|2|3|0|0|13.26|2.3||agi=3,str=3
@@ -3631,10 +3631,10 @@ ns.GEAR[17] = [==[
 647|Destiny|135317|4|52|2|8|0|0|53.89|3.6||str=10
 756|Tunnel Pick|134708|2|24|2|1|0|0|19.84|3.1||agi=7,sta=7
 791|Gnarled Ash Staff|135139|3|26|2|10|0|0|25.62|3.2||spi=15,sta=6
-812|Glowing Brightwood Staff|135166|4|49|2|10|0|0|51.29|3.1||int=29,r_nature=15,spi=9,sta=15
+812|Glowing Brightwood Staff|135166|4|49|2|10|0|0|51.29|3.1||int=29,r_nature=15,spi=9,sta=15,heal=150,sp_arcane=50,sp_fire=50,sp_frost=50,sp_holy=50,sp_nature=50,sp_shadow=50
 866|Monk's Staff|135145|2|37|2|10|0|0|31.25|2.4||
 870|Fiery War Axe|132393|4|35|2|1|0|0|40.42|3.6||str=15
-873|Staff of Jordan|135150|4|35|2|10|0|0|40.41|3.7||hit=1.5,int=20,spi=10
+873|Staff of Jordan|135150|4|35|2|10|0|0|40.41|3.7||hit=1.5,int=20,spi=10,sp=60
 880|Staff of Horrors|135162|2|18|2|10|0|0|15.15|3.4||
 890|Twisted Chanter's Staff|135141|3|19|2|10|0|0|20.44|3.4||int=10,sta=6
 911|Ironwood Treebranch|133476|2|20|2|5|0|0|16.76|3.4||sta=2,str=8
@@ -3696,7 +3696,7 @@ ns.GEAR[17] = [==[
 2226|Ogremage Staff|135468|2|22|2|10|0|0|18.24|3.4||int=-5,str=11
 2227|Heavy Ogre War Axe|135562|2|22|2|1|0|0|18.29|3.8||sta=5,str=7
 2254|Icepane Warhammer|133041|2|7|2|5|0|0|8.48|3.3||str=2
-2271|Staff of the Blessed Seer|135168|3|20|2|10|0|0|21.0|3.0||spi=10,sta=9
+2271|Staff of the Blessed Seer|135168|3|20|2|10|0|0|21.0|3.0||spi=10,sta=9,sp=28
 2291|Kang the Decapitator|132406|4|44|2|1|0|0|47.36|3.6||
 2299|Burning War Axe|132393|3|28|2|1|0|0|27.73|3.3||
 2549|Staff of the Shade|135162|3|22|2|10|0|0|22.31|2.6||sp_shadow=37,sta=15
@@ -3722,7 +3722,7 @@ ns.GEAR[17] = [==[
 3210|Brutal War Axe|132408|2|25|2|1|0|0|20.28|3.6||
 3227|Nightbane Staff|135149|2|20|2|10|0|0|16.67|2.7||r_shadow=8
 3334|Farmer's Shovel|134435|2|5|2|5|0|0|7.16|3.7||str=1
-3415|Staff of the Friar|135169|3|21|2|10|0|0|21.73|2.6||int=3,spi=12,sta=4
+3415|Staff of the Friar|135169|3|21|2|10|0|0|21.73|2.6||int=3,spi=12,sta=4,heal=52,sp_arcane=17,sp_fire=17,sp_frost=17,sp_holy=17,sp_nature=17,sp_shadow=17
 3417|Onyx Claymore|135311|3|23|2|8|0|0|23.04|2.8||spi=6,sta=5,str=10
 3487|Heavy Copper Broadsword|135312|2|14|2|8|0|0|12.58|3.3|c|sta=6
 3488|Copper Battle Axe|135420|2|8|2|1|0|0|9.0|3.5|c|sta=3
@@ -3784,7 +3784,7 @@ ns.GEAR[17] = [==[
 12251|Big Stick|135158|2|32|2|10|0|0|25.67|3.0||str=15
 12252|Staff of Protection|135144|2|34|2|10|0|0|27.67|3.0||barmor=100,r_arcane=6,r_fire=6,r_frost=6,r_nature=6,r_shadow=6
 12528|The Judge's Gavel|133044|3|47|2|5|0|0|45.0|3.4||
-12532|Spire of the Stoneshaper|135469|3|51|2|10|0|0|48.24|3.4||int=17,sta=20
+12532|Spire of the Stoneshaper|135469|3|51|2|10|0|0|48.24|3.4||int=17,sta=20,sp=64
 12764|Thorium Greatsword|135323|2|47|2|8|0|0|40.42|3.6|c|str=22
 12769|Bleakwood Hew|132418|3|49|2|1|0|0|46.48|2.7|c|sta=5,str=11
 12772|Inlaid Thorium Hammer|133046|2|49|2|5|0|0|41.83|3.0|c|str=23
@@ -3908,14 +3908,14 @@ ns.GEAR[21] = [==[
 2256|Skeletal Club|133729|3|19|2|4|0|0|15.58|2.6||
 2265|Stonesplinter Axe|132410|2|8|2|0|0|0|6.82|2.2||str=1
 2281|Rodentia Flint Axe|132410|2|6|2|0|0|0|6.0|2.0||spi=1
-2567|Evocator's Blade|135651|3|20|2|15|0|0|16.25|1.6||int=2,spi=5
+2567|Evocator's Blade|135651|3|20|2|15|0|0|16.25|1.6||int=2,spi=5,sp=28
 2807|Guillotine Axe|132418|3|18|2|0|0|0|15.0|2.7||agi=3,str=3
 2815|Curve-bladed Ripper|132417|3|40|2|0|0|0|30.26|1.9||sta=5,str=8
 2821|Mo'grosh Masher|133052|2|13|2|4|0|0|9.2|2.5||str=2
 2878|Bearded Boneaxe|132405|3|25|2|0|0|0|18.95|1.9||agi=4,str=4
 3186|Viking Sword|135343|2|25|2|7|0|0|15.56|2.7||
 3223|Frostmane Scepter|133482|2|8|2|4|0|0|6.82|2.2||sta=1
-3414|Crested Scepter|133483|3|24|2|4|0|0|18.27|2.6||int=2,sta=6
+3414|Crested Scepter|133483|3|24|2|4|0|0|18.27|2.6||int=2,sta=6,sp=32
 3740|Decapitating Sword|135662|2|19|2|7|0|0|12.31|2.6||
 4303|Cranial Thumper|133054|2|9|2|4|0|0|7.32|2.8||str=1
 4439|Bruiser Club|133485|2|19|2|4|0|0|12.27|2.2||sta=2,str=2
@@ -3960,7 +3960,7 @@ ns.GEAR[21] = [==[
 20698|Elemental Attuned Blade|135323|4|58|2|7|0|0|41.9|2.1||int=6,mp5=3,sp=32
 20720|Dark Whisper Blade|135652|3|60|2|15|0|0|41.79|1.4||sp=19,sta=6
 21802|The Lost Kris of Zedd|135342|3|60|2|15|0|0|41.67|1.5||scrit=1,sp=14,sta=6
-22383|Sageblade|135361|4|59|2|7|0|0|46.39|1.8|c|hit=1,int=6,sta=14
+22383|Sageblade|135361|4|59|2|7|0|0|46.39|1.8|c|hit=1,int=6,sta=14,sp=94
 250606|Iron Morningstar|133490|2|33|2|4|0|0|20.6|2.5|c|sp=5,str=4
 ]==]
 ns.GEAR[23] = [==[

@@ -20,6 +20,7 @@ function ns.MakeOptions(page)
 	check("Open with the auction house", "And close with it.", flag("auto"))
 	check("Remind me in cities", "One line in the chat when something is missing, and what is new after a level.", flag("remind"))
 	check("Rotation bar on the screen", "Shift and drag moves it.", function() return ns.db.bar end, function(v) ns.db.bar = v ns.ShowBar(v) end)
+	check("Upgrade in item tooltips", "How much better or worse a thing is for your build, enchants counted.", flag("tips"))
 	check("Button at the map", "/shop works without it too.", function() return not ns.db.icon.hide end, function(v)
 		ns.db.icon.hide = not v
 		local lib = LibStub("LibDBIcon-1.0")

@@ -1,0 +1,3 @@
+-- Filled by the BukLasu Addons launcher: what you do now and what the best whole set would do.
+local _, ns = ...
+ns.OWN = {}

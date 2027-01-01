@@ -54,9 +54,24 @@ local function Card(x, y, id, title, text, button, run, good)
 end
 
 local function Short(names)
-	local out = {}
-	for i = 1, math.min(2, #names) do out[i] = names[i] end
-	return table.concat(out, ", ") .. (#names > 2 and (" i jeszcze %d"):format(#names - 2) or "")
+	if #names > 2 then return ("Razem %d, wszystkie są na liście niżej."):format(#names) end
+	return table.concat(names, ", ")
+end
+
+-- Every skill of a card that has more than two, by icon and name, three in a line.
+local function All(y, title, ids)
+	if #ids < 3 then return y end
+	local a = ns.Accent()
+	local h = 30 + math.ceil(#ids / 3) * 34 + 4
+	draw.Fill(0, y, 700, h, 0, 0, 0, 0.32)
+	draw.Fill(0, y, 3, h, a[1], a[2], a[3], 1, 1)
+	draw.Text(title, 12, y + 7, 14, nil, a[1], a[2], a[3])
+	for i, id in ipairs(ids) do
+		local x, top = 12 + (i - 1) % 3 * 229, y + 30 + math.floor((i - 1) / 3) * 34
+		draw.Icon(id, x, top, 28)
+		draw.Text(C_Spell.GetSpellName(id) or "?", x + 36, top + 6, 14, nil, 0.95, 0.93, 0.88, true)
+	end
+	return y + h + 6
 end
 
 function ns.DrawGuide()
@@ -128,7 +143,11 @@ function ns.DrawGuide()
 	local plan = ns.GetPlan(char)
 	if plan.missing > 0 then Card(356, y, "Interface\\Icons\\INV_Misc_Bag_10_Green", ("Do kupienia: %d"):format(plan.missing), ("za około %s"):format(ns.Money(plan.cost)), "Lista", function() ns.Open("shop") end)
 	else Card(356, y, "Interface\\Icons\\INV_Misc_Bag_10_Green", "Zakupy zrobione", "Masz wszystko na ten poziom.", nil, nil, true) end
-	y = y + 80
+	y = y + 74
+	local taught = {}
+	for i, l in ipairs(learn) do taught[i] = l[2] end
+	y = All(y, "Do nauczenia u trenera", taught)
+	y = All(y, "Brakuje na paskach", off) + 6
 
 	-- How to fight
 	local band, till

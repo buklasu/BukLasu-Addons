@@ -78,6 +78,13 @@ ns.LEVELING = {
 			{ 49, { ar = 0.0048, barmor = 0.0048, crit = 3.6, hit = 1.2, hp = 0.018, int = 0.67, mp5 = 1.3, rdps = 0.19, scrit = 3.6, sp = 1.1, sp_arcane = 1, spi = 0.67, sta = 0.29 } },
 			{ 59, { ar = 0.009, barmor = 0.009, crit = 5.5, hit = 0.88, hp = 0.019, int = 0.95, mp5 = 1.3, rdps = 0.25, scrit = 5.5, sp = 1, sp_arcane = 1, spi = 0.72, sta = 0.29 } },
 		},
+		["arcane-fire"] = {
+			{ 19, { ar = 0.0003, barmor = 0.0003, crit = 0.77, hit = 0.76, hp = 0.0052, int = 0.21, mp5 = 0.85, rdps = 1.2, scrit = 0.77, sp = 1.3, sp_arcane = 1, spi = 0.32, sta = 0.051 } },
+			{ 29, { crit = 1.1, hit = 1.6, hp = 0.011, int = 0.53, mp5 = 0.92, rdps = 1.1, scrit = 1.1, sp = 1.1, sp_arcane = 1, spi = 0.32, sta = 0.16 } },
+			{ 39, { ar = 0.0054, barmor = 0.0054, crit = 2.5, hit = 1, hp = 0.02, int = 0.64, mp5 = 1.1, rdps = 0.22, scrit = 2.5, sp = 1.1, sp_arcane = 1, spi = 0.6, sta = 0.3 } },
+			{ 49, { ar = 0.0048, barmor = 0.0048, crit = 3.6, hit = 1.2, hp = 0.018, int = 0.67, mp5 = 1.3, rdps = 0.19, scrit = 3.6, sp = 1.1, sp_arcane = 0.8, sp_fire = 0.2, spi = 0.67, sta = 0.29 } },
+			{ 59, { ar = 0.009, barmor = 0.009, crit = 5.5, hit = 0.88, hp = 0.019, int = 0.95, mp5 = 1.3, rdps = 0.25, scrit = 5.5, sp = 1, sp_arcane = 0.65, sp_fire = 0.35, spi = 0.72, sta = 0.29 } },
+		},
 	},
 	PALADIN = {
 		["holy"] = {

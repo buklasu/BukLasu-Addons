@@ -2,7 +2,7 @@
 local ADDON, ns = ...
 BukLasuShopping = ns
 
-local DEFAULTS = { mode = "eco", budget = 100, auto = true, remind = true, scale = 100, bar = false, icon = {}, chars = {}, looks = {}, closed = {}, free = {} }
+local DEFAULTS = { mode = "eco", budget = 100, auto = true, remind = true, scale = 100, bar = false, icon = {}, chars = {}, looks = {}, closed = {}, free = {}, tips = true }
 local EQUIP = { [1] = 1, [2] = 2, [3] = 3, [5] = 5, [6] = 6, [7] = 7, [8] = 8, [9] = 9, [10] = 10, [11] = 11, [12] = 12, [13] = 13, [14] = 14, [15] = 15, [16] = 16, [17] = 17, [18] = 18 }
 -- weapon subclass -> the skill it needs
 local SKILL = { [0] = 44, [1] = 172, [2] = 45, [3] = 46, [4] = 54, [5] = 160, [6] = 229, [7] = 43, [8] = 55, [10] = 136, [13] = 473, [15] = 173, [16] = 176, [18] = 226, [19] = 228 }
@@ -43,12 +43,18 @@ function ns.ViewClass(class)
 	ns.View(class)
 end
 
--- One level up or down. A character starts at its own level, a class goes from 1 to 60.
-function ns.Step(by)
+-- Straight to a level, from 1 to 60; ns.ahead is how far that is from the character's own.
+function ns.GoLevel(level)
 	local char = ns.Who()
-	if char.look then char.level = math.max(1, math.min(60, char.level + by))
-	else ns.ahead = math.max(0, math.min(60 - char.level, (ns.ahead or 0) + by)) end
+	level = math.max(1, math.min(60, level))
+	if char.look then char.level = level else ns.ahead = level - char.level end
+	ns.forDual = nil
 	ns.Changed()
+end
+
+-- One level up or down.
+function ns.Step(by)
+	ns.GoLevel(ns.Level(ns.Who()) + by)
 end
 
 function ns.Forget(key)
@@ -71,19 +77,72 @@ function ns.Style(char)
 	return b.hands[1]
 end
 
-function ns.Level(char) return math.min(60, char.level + (ns.ahead or 0)) end
+function ns.Level(char) return math.max(1, math.min(60, char.level + (ns.ahead or 0))) end
+-- The build with the way its weapons are held, where there is more than one.
+local HOLD = { ["2h"] = "2H", dual = "dual wield", shield = "shield", off = "off hand" }
+function ns.BuildName(char)
+	local b, h = ns.Build(char), ns.Style(char)
+	if #b.hands < 2 then return b.name end
+	local from = ns.CLASSES[char.class].dual or 0
+	if h == "dual" and ns.Level(char) < (from > 0 and from or 61) then h = "2h" end
+	return b.name .. ", " .. HOLD[h]
+end
+-- The level at which two weapons come, for a build that would hold them and is not there yet; otherwise nil.
+function ns.DualFrom(char)
+	local from = ns.CLASSES[char.class].dual or 0
+	if from <= ns.Level(char) then return end
+	for _, h in ipairs(ns.Build(char).hands) do if h == "dual" then return from end end
+end
 function ns.Mode(char) return char.mode or ns.db.mode end
 
 -- What the game says an item gives, in the same words as the gear list.
 function ns.ItemStats(link)
-	local raw = C_Item.GetItemStats(link)
-	if not raw then return end
+	-- without its enchant, which is counted on its own
+	local raw = C_Item.GetItemStats((link:gsub("(item:%d+):%d+", "%1:")))
+	local known = ns.KnownStats(tonumber(link:match("item:(%d+)") or ""))
+	if not raw and not known then return end
 	local out = {}
-	for key, v in pairs(raw) do
+	for key, v in pairs(raw or {}) do
 		local k = STAT[key]
 		if k and not ns.Hidden(v) then out[k] = math.max(out[k] or 0, v / (RATING[k] or 1)) end
 	end
+	-- The game leaves out what stands under "Equip:", the lists of this addon have it. What the game has more is from a name like "of the Monkey".
+	if known then
+		local spell = known.sp or known.heal
+		for k in pairs(known) do if k:sub(1, 3) == "sp_" then spell = true end end
+		if spell then out.sp, out.heal = nil, nil end
+		if known.scrit or known.crit then out.crit, out.scrit = nil, nil end
+		if known.shit or known.hit then out.hit, out.shit = nil, nil end
+		for k, v in pairs(known) do out[k] = v end
+	end
+	-- Spell power that no list knows of is read from the thing's own window.
+	local spell = out.sp or out.heal
+	for k in pairs(out) do if k:sub(1, 3) == "sp_" then spell = true end end
+	if not spell and C_TooltipInfo and C_TooltipInfo.GetHyperlink then
+		pcall(function()
+			for _, line in ipairs(C_TooltipInfo.GetHyperlink(link).lines) do
+				local text = line.leftText
+				if type(text) == "string" and not ns.Hidden(text) then
+					local n = text:match("^Equip: Increases damage and healing done by magical spells and effects by up to (%d+)")
+					if n then out.sp = tonumber(n) end
+				end
+			end
+		end)
+	end
 	return out
+end
+
+-- A weapon's seconds between two swings, read from its own window.
+function ns.WeaponSpeed(link)
+	if not C_TooltipInfo or not C_TooltipInfo.GetHyperlink then return end
+	local ok, data = pcall(C_TooltipInfo.GetHyperlink, link)
+	for _, line in ipairs(ok and data and data.lines or {}) do
+		local text = line.rightText
+		if type(text) == "string" and not ns.Hidden(text) then
+			local whole, part = text:match("(%d)[%.,](%d%d)")
+			if whole then return tonumber(whole .. "." .. part) end
+		end
+	end
 end
 
 local function Remember()
@@ -119,9 +178,13 @@ local function Remember()
 			local id, _, _, loc, icon, class, sub = C_Item.GetItemInfoInstant(link)
 			local enchant = tonumber(link:match("item:%d+:(%d*)") or "") or 0
 			me.worn[slot] = { id = id, link = link, name = link:match("%[(.-)%]"), icon = icon, class = class, sub = sub,
-				two = loc == "INVTYPE_2HWEAPON", enchanted = enchant > 0, stats = ns.ItemStats(link) }
+				two = loc == "INVTYPE_2HWEAPON", enchanted = enchant > 0, stats = ns.ItemStats(link), ench = enchant > 0 and enchant or nil, speed = class == 2 and ns.WeaponSpeed(link) or nil }
 		end
 	end
+	local sign = {}
+	for slot, on in pairs(me.worn) do sign[#sign + 1] = ("%02d.%d.%d"):format(slot, on.id, on.ench or 0) end
+	table.sort(sign)
+	me.sign = table.concat(sign, " ") -- to see whether what the launcher counted still fits
 	me.skills = {}
 	if C_SkillInfo and C_SkillInfo.GetSkillLineInfoByID then
 		local any
@@ -162,7 +225,7 @@ end
 ---------------------------------------------------------------
 -- Prices
 ---------------------------------------------------------------
-local prices, asked = {}, {}
+local prices = {}
 function ns.HasTSM() return TSM_API and TSM_API.GetCustomPriceValue and true or false end
 
 local function Ask(source, id)
@@ -170,20 +233,91 @@ local function Ask(source, id)
 	return ok and type(v) == "number" and v > 0 and v < 1e11 and v or nil
 end
 
+local loaded = false
+local function Fetch(id)
+	local v = Ask("DBMinBuyout", id)
+	local out = v and { v, true } or { Ask("DBRecent", id) or Ask("DBMarket", id) or Ask("DBRegionMarketAvg", id), false }
+	if out[1] then loaded = true end -- TSM has its prices; one without any has none anywhere
+	return out
+end
+
+-- Whether TSM gave any price at all. Some logins it gives none; then a thing without a price is not "not for sale", it is just not known.
+local probed
+function ns.HasPrices()
+	if not ns.HasTSM() then return false end
+	if not loaded and probed ~= GetTime() then
+		probed = GetTime()
+		for _, id in ipairs({ 2589, 2592, 2770, 118, 4306, 2447, 14047, 2835 }) do -- what always stands at the auction house
+			Fetch(id)
+			if loaded then break end
+		end
+		if not loaded then ns.AskAgain() end
+	end
+	return loaded
+end
+
 -- copper for one, and whether it stands at the auction house now
 function ns.Price(id)
 	local mat = ns.MATS[id]
 	if mat and mat[4] > 0 then return mat[4], true, true end
 	if not ns.HasTSM() then return end
-	local now = GetTime()
-	if not asked[id] or now - asked[id] > 60 then
-		asked[id] = now
-		local v = Ask("DBMinBuyout", id)
-		prices[id] = v and { v, true } or { Ask("DBRecent", id) or Ask("DBMarket", id) or Ask("DBRegionMarketAvg", id), false }
+	-- Once here; after that RefreshPrices goes through all of them together, so it can be seen.
+	if not prices[id] then
+		prices[id] = Fetch(id)
+		-- No price for anything yet: TSM is still reading them after the login, so it is asked again soon.
+		if not loaded then ns.AskAgain() end
 	end
 	return prices[id][1], prices[id][2]
 end
-function ns.FreshPrices() asked = {} end
+-- A few more tries by itself after the login, not for ever.
+local tries, later = 0, false
+function ns.AskAgain()
+	if later or tries >= 15 then return end
+	later, tries = true, tries + 1
+	C_Timer.After(4, function() later = false ns.RefreshPrices() if not loaded then ns.AskAgain() end end)
+end
+
+-- All known prices once more, a few in each picture so the game does not stutter. ns.asking: how far it is, 0 to 1.
+local last = 0
+function ns.RefreshPrices()
+	if ns.asking or not ns.HasTSM() then return end
+	local ids, at, changed = {}, 0, 0
+	for id in pairs(prices) do ids[#ids + 1] = id end
+	last, ns.asking = GetTime(), 0
+	local function step()
+		for _ = 1, math.max(1, math.ceil(#ids / 40)) do
+			at = at + 1
+			local id = ids[at]
+			if not id then break end
+			local new, old = Fetch(id), prices[id]
+			if new[1] ~= old[1] or new[2] ~= old[2] then changed = changed + 1 end
+			prices[id] = new
+		end
+		if at < #ids then
+			ns.asking = at / #ids
+			C_Timer.After(0.03, step)
+		else
+			ns.asking, ns.refreshed = nil, { GetTime(), changed }
+			ns.Changed()
+		end
+		if ns.ShowPrices then ns.ShowPrices() end
+	end
+	step()
+end
+-- By itself once a minute, only while the list is on the screen.
+function ns.KeepPrices() if GetTime() - last >= 60 then ns.RefreshPrices() end end
+function ns.FreshPrices() tries = 0 ns.RefreshPrices() end
+function ns.WaitingForTSM() return later end
+
+-- When the prices were fetched by the TSM program: it writes that into the file it hands over at the login.
+if type(TSM_APPHELPER_LOAD_DATA) == "function" then
+	pcall(hooksecurefunc, "TSM_APPHELPER_LOAD_DATA", function(tag, _, data)
+		if tag == "AUCTIONDB_NON_COMMODITY_DATA" and type(data) == "string" then
+			local t = tonumber(data:sub(1, 200):match("downloadTime=(%d+)") or "")
+			if t and t > (ns.priceTime or 0) then ns.priceTime = t end
+		end
+	end)
+end
 
 ---------------------------------------------------------------
 -- Things anyone can use
@@ -230,6 +364,7 @@ end
 local queued
 function ns.Changed()
 	ns.plan = nil
+	ns.ForgetWorth()
 	if queued then return end
 	queued = true
 	C_Timer.After(0.1, function()
@@ -269,6 +404,7 @@ function handlers.ADDON_LOADED(name)
 end
 
 function handlers.PLAYER_LOGIN()
+	C_Timer.After(6, function() if ns.db and not InCombatLockdown() then ns.AskCheapUpgrades() end end)
 	local name = UnitName("player")
 	local realm = GetRealmName()
 	if not realm or realm == "" then realm = select(2, UnitFullName("player")) or "" end
@@ -279,6 +415,7 @@ function handlers.PLAYER_LOGIN()
 	ns.db.chars[ns.me] = me
 	me.name, me.realm, me.class, me.level = name, realm, class, UnitLevel("player")
 	for _, k in ipairs({ "bought", "counts", "worn", "want", "hide", "pick", "skip" }) do me[k] = me[k] or {} end
+	for key, c in pairs(ns.db.chars) do c.key = key end
 	ns.view, ns.ahead = ns.me, 0
 	Remember()
 	ns.CreateIcon()

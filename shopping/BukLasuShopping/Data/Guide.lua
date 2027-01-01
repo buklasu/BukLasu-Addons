@@ -354,6 +354,30 @@ ns.GUIDE = {
 				{ "side", 6117, 168, 1459, 759 },
 			},
 		},
+		["arcane-fire"] = {
+			about = "Arcane i Fire w jednym (32/16/3). Najmocniejszy mag w logach z rajdów i najbardziej elastyczny: gdy boss nie czuje ognia, bijesz Arcane, a gdy nie czuje Arcane, bijesz ogniem.",
+			order = { 11237, 5, 11213, 3, 400588, 2, 400574, 1, 11213, 2, 11210, 2, 1326079, 1, 18462, 3, 11242, 1, 12043, 1, 11232, 5, 15058, 3, 11242, 2, 12042, 1, 18459, 5, 11119, 5, 11366, 1, 11078, 2, 11069, 2, 400624, 1, 29438, 3 },
+			worth = { [11213] = 0.45, [400588] = 13.94, [400574] = 15.32, [11210] = 1.33, [1326079] = 4.47, [18462] = 0.7, [11242] = 0.9, [12043] = 4.02, [11232] = 1.88, [15058] = 1.81, [12042] = 4.66, [18459] = 0.78, [11119] = 0.85, [11366] = 11.2, [11078] = 1.29, [11069] = 0.43, [29438] = 2.07 },
+			code = "Z1VZ1VZ1VZ1VZ1VZ1SZ1SZ1SZ1RZ1RZ1OZ1SZ1SZ1UZ1UbvbZ1LZ1LZ1LZ1PZ1JZ1IZ1IZ1IZ1IZ1IZ1HZ1HZ1HZ1PZ1PZ1GZ1EZ1EZ1EZ1EZ1EZ1CZ1CZ1CZ1CZ1CZ0-Z1FZ1FZ1DZ1DZ06Z0yZ0yZ0y",
+			play = {
+				{ 10, "Zaczynaj Fireball albo Frostbolt, a Arcane Missiles, gdy wróg jest przy tobie.", "Fire Blast w biegu.", "Dobijaj różdżką, dużo dzięki temu zaoszczędzisz." },
+				{ 20, "Arcane Blast dwa albo trzy razy, a potem Arcane Missiles z Missile Barrage.", "Fire Blast zawsze, gdy gotowy.", "Nie rzucaj Arcane Blast bez końca: każdy następny jest dużo droższy." },
+				{ 40, "Arcane Wrath po kilku Arcane Blast, gdy tylko gotowy.", "Arcane Power i Presence of Mind razem, na elity.", "Evocation, gdy zostaje mało many." },
+				{ 57, "Pyroblast, gdy masz 3 ładunki Heating Up: rzuca się wtedy w półtorej sekundy.", "Fire Blast zawsze, gdy gotowy, bo to on daje ładunki.", "Reszta po staremu: Arcane Missiles z Missile Barrage, Arcane Blast i Arcane Wrath." },
+			},
+			tips = {
+				"Trzy ładunki Heating Up i cztery Arcane Blast naraz? Teraz Pyroblast, bo Arcane Blast wzmacnia też ogień.",
+				"Boss odporny na ogień: zostaw Pyroblast i Fire Blast. Bij Arcane Blast, Arcane Missiles i Arcane Wrath.",
+				"Boss odporny na Arcane: bij Fireball albo Scorch, do tego Fire Blast i Pyroblast z Heating Up.",
+				"Zapaliło się Missile Barrage? Arcane Missiles od razu, bo jest za darmo i dwa razy szybsze.",
+				"Klejnot many zrób przed lochem i użyj wcześnie. Drugi zrobisz w przerwie.",
+			},
+			bars = {
+				{ "main", 400574, 5143, 1326079, 2136, 11366, 133, 10, 2139, 118, 1953, 5019, 122 },
+				{ "two", 12042, 12043, 12051, 1449, 2948, 2120, 116 },
+				{ "side", 6117, 168, 1459, 759 },
+			},
+		},
 	},
 	PALADIN = {
 		talents = {
@@ -682,7 +706,7 @@ ns.GUIDE = {
 				"Ghostly Strike pozwala rzucić Ambush albo Garrote bez ukrycia. Świetna seria w środku walki.",
 				"Preparation odnawia Evasion, Sprint i Vanish. Możesz uciec dwa razy z rzędu.",
 				"Vanish to nie tylko ucieczka: daje drugie otwarcie z ukrycia.",
-				"Sztylet w głównej ręce, i to jak najwolniejszy.",
+				"Sztylet w głównej ręce, i to jak najwolniejszy. Na 60 poziomie, z Hemorrhage, mocniejsza jest wolna broń innego rodzaju.",
 			},
 			bars = {
 				{ "main", 16511, 2098, 1943, 14278, 1329283, 5171, 1752, 1766, 1776, 5277, 2983, 1856 },

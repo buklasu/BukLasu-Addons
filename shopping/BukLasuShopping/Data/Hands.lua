@@ -1,0 +1,26 @@
+-- What matters about the weapons of each build, in few words.
+local _, ns = ...
+ns.HANDNOTE = {
+	["MAGE:*"] = "Kostur i broń z offhandem są prawie równe, więc bierz to, do czego masz lepsze itemy. Offhand dostaje osobny enchant.",
+	["WARLOCK:*"] = "Broń z dobrym offhandem jest trochę mocniejsza od kostura. Offhand dostaje też osobny enchant.",
+	["PRIEST:*"] = "Broń z offhandem i kostur są blisko siebie. Offhand dostaje osobny enchant.",
+	["DRUID:balance"] = "Broń z dobrym offhandem jest trochę mocniejsza od kostura. Offhand dostaje też osobny enchant.",
+	["DRUID:restoration"] = "Kostur albo broń z offhandem, zależnie od tego, co ma więcej leczenia. Offhand dostaje osobny enchant.",
+	["DRUID:feral-cat"] = "Kotem bijesz pazurami, więc szybkość broni nie ma znaczenia. Liczą się siła, zręczność i siła ataku na broni dwuręcznej.",
+	["DRUID:feral-bear"] = "Miś też bije łapami. Szukaj broni dwuręcznej z wytrzymałością, zręcznością i pancerzem.",
+	["PALADIN:retribution"] = "Tylko dwuręczna i jak najwolniejsza: Seal of Command i Holy Strike liczą się od pełnego ciosu.",
+	["PALADIN:protection"] = "Zawsze tarcza, bo bez niej nie działa Holy Shield. Do tego szybka broń jednoręczna.",
+	["PALADIN:holy"] = "Tarcza daje dużo pancerza, offhand więcej leczenia. W lochu z dobrym tankiem weź offhand, w terenie tarczę.",
+	["SHAMAN:elemental"] = "Najlepsza jest broń z tarczą dla czarujących: ma moc zaklęć i jeszcze pancerz.",
+	["SHAMAN:enhancement"] = "Dwuręczna i jak najwolniejsza, bo Windfury i Stormstrike liczą się od pełnego ciosu.",
+	["SHAMAN:restoration"] = "Tarcza daje pancerz, offhand albo kostur zwykle więcej leczenia.",
+	["WARRIOR:arms"] = "Talent Weaponmaster patrzy na rodzaj broni: topór i broń drzewcowa dają krytyk, maczuga i kostur omijają pancerz, miecz czasem bije drugi raz. Broń zawsze wolna.",
+	["WARRIOR:fury"] = "Wolna broń w głównej ręce, szybsza w drugiej. Dwuręczna jest tu liczona z talentami pod dwie bronie, dlatego wypada słabo.",
+	["WARRIOR:protection"] = "Zawsze tarcza, bo bez niej nie działają Shield Slam i Shield Block. Do tego szybka broń jednoręczna.",
+	["ROGUE:assassination"] = "Tylko dwa sztylety, bo Mutilate działa wyłącznie z nimi. Wolny w głównej ręce.",
+	["ROGUE:combat"] = "Wolna broń w głównej ręce, bo od niej liczy się Sinister Strike. Sztylet w głównej ręce dużo traci. Rodzaje broni możesz mieszać.",
+	["ROGUE:subtlety"] = "Do 59 poziomu sztylet w głównej ręce, bo wymagają go Ambush i Backstab. Na 60, z Hemorrhage, lepsza jest wolna broń innego rodzaju. W drugiej ręce może być coś innego.",
+	["HUNTER:beast-mastery"] = "Broń w ręku daje ci tylko statystyki, więc dwie bronie i dwuręczna są blisko siebie. Dużo ważniejszy jest łuk albo strzelba.",
+	["HUNTER:marksmanship"] = "Broń w ręku daje ci tylko statystyki, więc dwie bronie i dwuręczna są blisko siebie. Dużo ważniejszy jest łuk albo strzelba.",
+	["HUNTER:survival"] = "Na 60 ten build bije z bliska dwiema broniami: wolna w głównej ręce, szybka w drugiej.",
+}

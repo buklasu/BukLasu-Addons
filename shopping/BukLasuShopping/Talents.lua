@@ -80,7 +80,7 @@ end
 local PLANS = {
 	DRUID = { balance = { "balance" }, ["feral-cat"] = { "feral" }, ["feral-bear"] = { "feral" }, restoration = { "resto" } },
 	HUNTER = { ["beast-mastery"] = { "bm" }, marksmanship = { "mm" }, survival = { "sv" } },
-	MAGE = { frost = { "frost", "frostsolo", "frostaoe" }, fire = { "fire" }, arcane = { "arcane" } },
+	MAGE = { frost = { "frost", "frostsolo", "frostaoe" }, fire = { "fire" }, arcane = { "arcane" }, ["arcane-fire"] = { "arcane" } },
 	PALADIN = { retribution = { "ret" }, protection = { "prot" }, holy = { "holy" } },
 	PRIEST = { shadow = { "shadow" }, holy = { "holy" }, discipline = { "disc" } },
 	ROGUE = { combat = { "combat" }, assassination = { "assa" }, subtlety = { "sub" } },

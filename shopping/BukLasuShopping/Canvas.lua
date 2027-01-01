@@ -2,7 +2,8 @@
 local _, ns = ...
 
 function ns.Canvas(parent)
-	local c, piles, used = {}, {}, {}
+	local c, piles, used, texts = {}, {}, {}, {}
+	local Check
 	local function Take(kind, make)
 		piles[kind], used[kind] = piles[kind] or {}, (used[kind] or 0) + 1
 		local o = piles[kind][used[kind]]
@@ -11,21 +12,44 @@ function ns.Canvas(parent)
 		o:Show()
 		return o
 	end
+	-- A moment after drawing: a text that has letters but no width was lost, and is written anew.
+	local waiting
+	function Check()
+		if waiting then return end
+		waiting = true
+		C_Timer.After(0.2, function()
+			waiting = nil
+			for _, f in ipairs(texts) do
+				if f:IsShown() and f.want and f.want ~= "" and (f:GetStringWidth() or 0) < 1 then
+					f:SetText("")
+					if f.english then f:SetFont(ns.Face, f.size, "") else ns.Polish(f, f.size) end
+					f:SetText(f.want)
+				end
+			end
+		end)
+	end
 	function c.Clear()
 		for kind, pile in pairs(piles) do for _, o in ipairs(pile) do o:Hide() end used[kind] = 0 end
 	end
 	-- english: the game's own font; otherwise the one that knows all Polish letters.
 	function c.Text(text, x, y, size, w, r, g, b, english)
-		local f = Take(english and "e" or "p", function() return english and ns.Text(parent, size) or ns.PolishText(parent, size, "") end)
-		if english then f:SetFont(ns.Face or "Fonts\\FRIZQT__.TTF", size, "") else ns.Polish(f, size) end
+		-- One pile for each size: a text keeps the font it was made with, as the game may lose the letters of one that changes.
+		-- Those with many lines have a pile of their own too, so that none goes from one line to many and back.
+		local f = Take((english and "e" or "p") .. size .. (w and "w" .. w or ""), function()
+			local n = english and ns.Text(parent, size) or ns.PolishText(parent, size, "")
+			n.size, n.english = size, english
+			n:SetWidth(w or 0)
+			n:SetWordWrap(w and true or false)
+			texts[#texts + 1] = n
+			return n
+		end)
 		f:SetPoint("TOPLEFT", x, -y)
-		f:SetWidth(w or 0)
-		f:SetWordWrap(w and true or false)
-		f:SetJustifyH("LEFT")
 		f:SetText(text)
+		f.want = text
+		Check()
 		f:SetTextColor(r or 0.95, g or 0.93, b or 0.88)
 		f:SetAlpha(1)
-		return f, w and f:GetStringHeight() or size
+		return f, w and ns.Tall(f, size) or size
 	end
 	function c.Fill(x, y, w, h, r, g, b, a, level)
 		local f = Take("f", function() return ns.Fill(parent, "BACKGROUND", 0, 0, 0, 1) end)
@@ -106,16 +130,14 @@ function ns.Header(page)
 	ns.WhyTip(page.build)
 	local down = ns.Button(page, "<", 24, function() ns.Step(-1) end)
 	down:SetPoint("LEFT", page.build, "RIGHT", 12, 0)
-	page.level = ns.Text(page, 14)
-	page.level:SetPoint("LEFT", down, "RIGHT", 0, 0)
-	page.level:SetWidth(116)
-	page.level:SetJustifyH("CENTER")
+	page.level = ns.LevelButton(page)
+	page.level:SetPoint("LEFT", down, "RIGHT", 4, 0)
 	local up = ns.Button(page, ">", 24, function() ns.Step(1) end)
 	up:SetPoint("LEFT", down, "RIGHT", 116, 0)
 	return function()
 		local char = ns.Who()
 		page.who.text:SetText(ns.ClassColor(char.class, char.name))
-		page.build.text:SetText(ns.Build(char).name)
-		page.level:SetText(("Level %d%s"):format(ns.Level(char), (ns.ahead or 0) > 0 and "  |cff7fd4ff(plan)|r" or ""))
+		page.build.text:SetText(ns.BuildName(char))
+		page.level.Tell(char)
 	end
 end
