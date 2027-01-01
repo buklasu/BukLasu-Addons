@@ -20,6 +20,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -31,13 +32,21 @@ const (
 )
 
 type CountRow struct {
-	Name   string `json:"name"`
-	Class  string `json:"class"`
-	Level  int    `json:"level"`
-	At     string `json:"at"`
-	State  string `json:"state"` // low, none, wait, now, old, ok
-	Builds int    `json:"builds"`
-	All    int    `json:"all"`
+	Name   string      `json:"name"`
+	Class  string      `json:"class"`
+	Level  int         `json:"level"`
+	At     string      `json:"at"`
+	State  string      `json:"state"` // low, none, wait, now, old, ok
+	Builds int         `json:"builds"`
+	All    int         `json:"all"`
+	Specs  []CountSpec `json:"specs"`
+}
+
+type CountSpec struct {
+	ID   string  `json:"id"`
+	Done bool    `json:"done"`
+	Base float64 `json:"base"`
+	Full float64 `json:"full"`
 }
 
 type Count struct {
@@ -107,6 +116,9 @@ func (a *App) look() {
 	a.mu.Unlock()
 }
 
+// version: new sets are counted again just like a new simulator.
+func (d *simData) version() string { return d.Sim + "/" + d.Sets }
+
 func (d *simData) builds(class string) []string {
 	var out []string
 	for id, b := range d.Builds {
@@ -127,7 +139,7 @@ func (a *App) missing(c simChar) []string {
 	was := a.count.done[c.Key]
 	var out []string
 	for _, id := range a.count.data.builds(c.Class) {
-		if was.Sign == c.Sign && was.Sim == a.count.data.Sim && was.Builds[id] != nil {
+		if was.Sign == c.Sign && was.Sim == a.count.data.version() && was.Builds[id] != nil {
 			continue
 		}
 		if id == c.Build {
@@ -154,7 +166,17 @@ func (a *App) countState() Count {
 		if n.data != nil {
 			r.All = len(n.data.builds(c.Class))
 		}
-		left := len(a.missing(c))
+		todo := a.missing(c)
+		left := len(todo)
+		if n.data != nil && c.Level >= 60 {
+			for _, id := range n.data.builds(c.Class) {
+				x := CountSpec{ID: id, Done: !slices.Contains(todo, id) && was.Builds[id] != nil}
+				if x.Done {
+					x.Base, x.Full = was.Builds[id].Base, was.Builds[id].Full
+				}
+				r.Specs = append(r.Specs, x)
+			}
+		}
 		r.Builds = r.All - left
 		if len(was.Builds) > 0 {
 			r.At = was.At.Format("02.01, 15:04")
@@ -228,6 +250,11 @@ func (a *App) countLoop() {
 		a.mu.Unlock()
 		return
 	}
+	for k, c := range a.count.done { // told in another way by an older launcher
+		if c.Sim != d.version() {
+			delete(a.count.done, k)
+		}
+	}
 	a.count.data = d
 	a.mu.Unlock()
 	for ; ; time.Sleep(countTick) {
@@ -282,14 +309,12 @@ func (a *App) countChar(c simChar) error {
 		return err
 	}
 	defer stop()
-	next := ownChar{Key: c.Key, Name: c.Name, Sign: c.Sign, Sim: d.Sim, Builds: map[string]*ownBuild{}}
-	if was.Sign == c.Sign && was.Sim == d.Sim {
+	next := ownChar{Key: c.Key, Name: c.Name, Sign: c.Sign, Sim: d.version(), Builds: map[string]*ownBuild{}}
+	if was.Sign == c.Sign && was.Sim == d.version() {
 		next.Builds = was.Builds
 	}
-	s := &simmer{data: d, addr: addr, target: 0.2, client: http.Client{Timeout: 5 * time.Minute}}
-	for _, id := range ids {
-		s.all += d.Builds[id].count()
-	}
+	s := &simmer{data: d, addr: addr, target: 0.1, client: http.Client{Timeout: 5 * time.Minute}}
+	s.all = perBuild * len(ids)
 	last := time.Time{}
 	s.stop = func() bool {
 		if time.Since(last) < 3*time.Second {

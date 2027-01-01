@@ -32,12 +32,12 @@ func TestCount(t *testing.T) {
 				continue
 			}
 			from := time.Now()
-			s := &simmer{data: d, addr: os.Getenv("SIM"), target: 0.2}
+			s := &simmer{data: d, addr: os.Getenv("SIM"), target: 0.1}
 			o, err := s.build(b, c)
 			if err != nil {
 				t.Fatal(id, err)
 			}
-			t.Log(id, o.Base, o.Style, s.done, b.count(), time.Since(from))
+			t.Log(id, o.Base, o.Full, o.Worn, *o.Held, s.done, time.Since(from))
 			r.Builds[id] = o
 		}
 		out = append(out, r)

@@ -29,14 +29,14 @@ var simsGz []byte
 type simBuild struct {
 	Class                    string
 	Race                     int
-	Unit                     float64
-	Slots                    map[string][]int
-	Hands                    map[string]map[string][]int
+	Style                    string // how the best set holds its weapons
+	Set, Ench                []int  // that set and its enchants, place by place
 	Player, Party, Raid, Req []byte
 }
 
 type simData struct {
-	Sim      string
+	Sim      string // the version of the simulator
+	Sets     string // the version of the sets
 	Builds   map[string]simBuild
 	Items    map[string]string
 	Enchants []byte
@@ -383,13 +383,12 @@ func (s *simmer) dps(b simBuild, race int, g gearSet) (float64, error) {
 	return math.Float64frombits(binary.LittleEndian.Uint64(v)), nil
 }
 
-// One build of one character; differences of damage a second against what is worn.
+// One build of one character: what it does now, what the best whole set would do, and
+// every thing it wears put into that set instead of the set's own.
 type ownBuild struct {
-	Base, Unit float64
-	Style      string
-	Slots      map[string]map[int]float64
-	Hands      map[string]map[string]map[int]float64
-	Pair       map[string]float64
+	Base, Full float64
+	Worn       map[string]map[int]float64
+	Held       *float64 // both hands at once
 }
 
 func (d *simData) two(id int) bool {
@@ -447,165 +446,106 @@ func heldStyle(d *simData, g gearSet) string {
 	return "dual"
 }
 
-func (b simBuild) count() int {
-	n := 8
-	for _, l := range b.Slots {
-		n += len(l)
-	}
-	for _, h := range b.Hands {
-		for _, l := range h {
-			n += len(l) + 1
-		}
-	}
-	return n
-}
+const perBuild = 19 // fights for one build, more or less
 
 func (s *simmer) build(b simBuild, c simChar) (*ownBuild, error) {
-	var g gearSet
+	if len(b.Set) != 17 || len(b.Ench) != 17 {
+		return nil, errors.New("no set")
+	}
+	var mine, set gearSet
 	for slot, w := range c.Worn {
 		if i, ok := simPlace[slot]; ok {
-			g[i] = gearSpot{w.ID, w.Ench, w.Stats}
+			mine[i] = gearSpot{w.ID, w.Ench, w.Stats}
 		}
+	}
+	for i := range set {
+		set[i] = gearSpot{id: b.Set[i], ench: b.Ench[i]}
 	}
 	race := b.Race
 	if r, ok := simRace[c.Race]; ok {
 		race = r
 	}
-	o := &ownBuild{Unit: b.Unit, Slots: map[string]map[int]float64{}, Hands: map[string]map[string]map[int]float64{}, Pair: map[string]float64{}}
-	run := func(g gearSet) (float64, error) { return s.dps(b, race, g) }
-	base, err := run(g)
-	if err != nil {
+	o := &ownBuild{Worn: map[string]map[int]float64{}}
+	var err error
+	if o.Base, err = s.dps(b, race, mine); err != nil {
 		return nil, err
 	}
-	o.Base = base
-	round := func(f float64) float64 { return math.Round(f*10) / 10 }
-	// Every place on its own, always without an enchant there, so that only the items are told apart.
-	for _, k := range sortedKeys(b.Slots) {
-		at, twin := slotPlace[k], -1
-		if k == "s11" || k == "s12" {
-			twin = at + 1
-		}
-		plain, m := g, map[int]float64{}
-		plain[at].ench = 0
-		now := base
-		if g[at].ench > 0 {
-			if now, err = run(plain); err != nil {
-				return nil, err
-			}
-		}
-		zero := now // what a value of 0 stands for
-		if twin >= 0 {
-			// Two of a kind: both are told against that place left empty, so that they share one measure.
-			empty := g
-			empty[at] = gearSpot{}
-			if g[at].id > 0 {
-				if zero, err = run(empty); err != nil {
-					return nil, err
-				}
-			}
-			if g[twin].id > 0 {
-				empty = g
-				empty[twin] = gearSpot{}
-				rest, err := run(empty)
-				if err != nil {
-					return nil, err
-				}
-				m[g[twin].id] = round(base - rest)
-			}
-		}
-		if g[at].id > 0 {
-			m[g[at].id] = round(now - zero)
-		}
-		for _, id := range b.Slots[k] {
-			if _, ok := m[id]; ok {
-				continue
-			}
-			try := g
-			try[at] = gearSpot{id: id}
-			v, err := run(try)
-			if err != nil {
-				return nil, err
-			}
-			m[id] = round(v - zero)
-		}
-		o.Slots[k] = m
+	if o.Full, err = s.dps(b, race, set); err != nil {
+		return nil, err
 	}
-	// The weapons: both hands without enchants, and every way to hold them with its best other hand.
-	bare := g
-	bare[14].ench, bare[15].ench = 0, 0
-	zero := base
-	if g[14].ench > 0 || g[15].ench > 0 {
-		if zero, err = run(bare); err != nil {
+	// try tells what the set loses with other things in some places; they get the enchants of the set.
+	try := func(g gearSet) (float64, error) {
+		v, err := s.dps(b, race, g)
+		return math.Round((v-o.Full)*10) / 10, err
+	}
+	put := func(key string, at int, x gearSpot) error {
+		if x.id == 0 {
+			return nil
+		}
+		if o.Worn[key] == nil {
+			o.Worn[key] = map[int]float64{}
+		}
+		if x.id == set[at].id || (at == 11 || at == 13) && x.id == set[at-1].id {
+			o.Worn[key][x.id] = 0
+			return nil
+		}
+		g := set
+		g[at] = gearSpot{x.id, set[at].ench, x.stats}
+		v, err := try(g)
+		o.Worn[key][x.id] = v
+		return err
+	}
+	for _, k := range sortedKeys(slotPlace) {
+		at := slotPlace[k]
+		if k == "s11" || k == "s12" { // the second one of a set is the weaker, so it is the one to go
+			if err := put(k, at+1, mine[at]); err != nil {
+				return nil, err
+			}
+			at++
+		}
+		if err := put(k, at, mine[at]); err != nil {
 			return nil, err
 		}
 	}
-	held := heldStyle(s.data, g)
-	o.Style = held
-	for _, h := range sortedKeys(b.Hands) {
-		lists, out := b.Hands[h], map[string]map[int]float64{}
-		try := func(at int, ids []int, with gearSet) (map[int]float64, int, error) {
-			m, best := map[int]float64{}, 0
-			for _, id := range ids {
-				if at >= 14 && id == with[29-at].id {
-					continue
-				}
-				x := with
-				x[at] = gearSpot{id: id}
-				v, err := run(x)
-				if err != nil {
-					return nil, 0, err
-				}
-				m[id] = round(v - zero)
-				if best == 0 || m[id] > m[best] {
-					best = id
-				}
-			}
-			return m, best, nil
+	held := heldStyle(s.data, mine)
+	if held == "" {
+		return o, nil
+	}
+	g := set
+	g[14] = gearSpot{mine[14].id, set[14].ench, mine[14].stats}
+	g[15] = gearSpot{}
+	if held != "2h" {
+		g[15] = gearSpot{id: mine[15].id, stats: mine[15].stats}
+		if held == b.Style {
+			g[15].ench = set[15].ench
 		}
-		switch {
-		case h == "2h":
-			x := bare
-			x[15] = gearSpot{}
-			if out["2h"], _, err = try(14, lists["2h"], x); err != nil {
-				return nil, err
-			}
-			if held == h {
-				out["2h"][g[14].id] = 0
-			}
-		case h == held:
-			if out["main"], _, err = try(14, lists["main"], bare); err != nil {
-				return nil, err
-			}
-			if out["off"], _, err = try(15, lists["off"], bare); err != nil {
-				return nil, err
-			}
-			out["main"][g[14].id] = 0
-			if g[15].id > 0 {
-				out["off"][g[15].id] = 0
-			}
-		default:
-			if len(lists["main"]) == 0 || len(lists["off"]) == 0 {
-				continue
-			}
-			x := bare
-			x[15] = gearSpot{id: lists["off"][0]}
-			var mh, oh int
-			if out["main"], mh, err = try(14, lists["main"], x); err != nil {
-				return nil, err
-			}
-			x[14] = gearSpot{id: mh}
-			if out["off"], oh, err = try(15, lists["off"], x); err != nil {
-				return nil, err
-			}
-			if oh != lists["off"][0] {
-				x[15] = gearSpot{id: oh}
-				if out["main"], mh, err = try(14, lists["main"], x); err != nil {
-					return nil, err
-				}
-			}
-			o.Pair[h] = out["main"][mh]
+	}
+	v, err := try(g)
+	if err != nil {
+		return nil, err
+	}
+	if held != b.Style && set[15].id > 0 && set[15].ench > 0 {
+		// The addon adds the enchants itself, so the one on the other hand of the set must not count here.
+		g := set
+		g[15].ench = 0
+		z, err := try(g)
+		if err != nil {
+			return nil, err
 		}
-		o.Hands[h] = out
+		v = math.Round((v-z)*10) / 10
+	}
+	o.Held = &v
+	if held == b.Style {
+		if held == "2h" {
+			o.Worn["2h"] = map[int]float64{mine[14].id: v}
+			return o, nil
+		}
+		if err := put("main", 14, mine[14]); err != nil {
+			return nil, err
+		}
+		if err := put("off", 15, mine[15]); err != nil {
+			return nil, err
+		}
 	}
 	return o, nil
 }
@@ -649,33 +589,20 @@ func pairs(m map[int]float64) string {
 // ownLua writes the results the way the addon reads them.
 func ownLua(chars []ownChar) string {
 	var b strings.Builder
-	b.WriteString("-- What every item would bring to the gear you wear, counted by the BukLasu Addons launcher on your computer.\nlocal _, ns = ...\nns.OWN = {\n")
+	b.WriteString("-- What you do now, what the best whole set would do, and your things put into it, counted by the BukLasu Addons launcher on your computer.\nlocal _, ns = ...\nns.OWN = {\n")
 	for _, c := range chars {
 		fmt.Fprintf(&b, "\t[%q] = { at = %q, sign = %q, builds = {\n", c.Key, c.At.Format("02.01 15:04"), c.Sign)
 		for _, id := range sortedKeys(c.Builds) {
 			o := c.Builds[id]
-			fmt.Fprintf(&b, "\t\t[%q] = { base = %.1f, unit = %g, style = %q,\n", id, o.Base, o.Unit, o.Style)
-			for _, k := range sortedKeys(o.Slots) {
-				fmt.Fprintf(&b, "\t\t\t[%q] = %q,\n", k, pairs(o.Slots[k]))
+			fmt.Fprintf(&b, "\t\t[%q] = { base = %.1f, full = %.1f,", id, o.Base, o.Full)
+			if o.Held != nil {
+				fmt.Fprintf(&b, " held = %g,", *o.Held)
 			}
-			alt := ""
-			for _, h := range sortedKeys(o.Hands) {
-				line := ""
-				for _, k := range sortedKeys(o.Hands[h]) {
-					if h == o.Style {
-						fmt.Fprintf(&b, "\t\t\t[%q] = %q,\n", k, pairs(o.Hands[h][k]))
-					} else {
-						line += fmt.Sprintf(", [%q] = %q", k, pairs(o.Hands[h][k]))
-					}
-				}
-				if line != "" {
-					alt += fmt.Sprintf("\t\t\t\t[%q] = { pair = %g%s },\n", h, o.Pair[h], line)
-				}
+			b.WriteString(" worn = {\n")
+			for _, k := range sortedKeys(o.Worn) {
+				fmt.Fprintf(&b, "\t\t\t[%q] = %q,\n", k, pairs(o.Worn[k]))
 			}
-			if alt != "" {
-				b.WriteString("\t\t\talt = {\n" + alt + "\t\t\t},\n")
-			}
-			b.WriteString("\t\t},\n")
+			b.WriteString("\t\t} },\n")
 		}
 		b.WriteString("\t} },\n")
 	}
