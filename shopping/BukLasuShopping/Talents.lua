@@ -1,4 +1,4 @@
--- The way through the talents: which point now, why, and the whole road to 60. And the same plan handed to AllClassPlan.
+-- The way through the talents: which point now, why, and the whole road to 60.
 local _, ns = ...
 
 function ns.Guide(char)
@@ -9,7 +9,8 @@ end
 ---------------------------------------------------------------
 -- What you have
 ---------------------------------------------------------------
-local ranks, free, at = nil, nil, -10
+local ranks, free, at, nodes = nil, nil, -10, {}
+function ns.TalentNodes() return nodes end -- [name] = its place in the game's tree
 -- [name of the talent] = points in it, and how many points wait. Only for the character you play.
 function ns.Ranks()
 	if ranks and GetTime() - at < 1 then return ranks, free end
@@ -27,7 +28,7 @@ function ns.Ranks()
 				if def and def.spellID then
 					found.any = true
 					local name = C_Spell.GetSpellName(def.spellID)
-					if name then found[name] = math.max(found[name] or 0, n.currentRank or n.ranksPurchased or 0) end
+					if name then nodes[name] = node found[name] = math.max(found[name] or 0, n.currentRank or n.ranksPurchased or 0) end
 				end
 			end
 			if not free then
@@ -72,98 +73,6 @@ function ns.Road(char)
 	return out, next, wait
 end
 
----------------------------------------------------------------
--- AllClassPlan. It has one place for an imported plan; ours goes there, through its own "/acp import".
--- What you changed last, there or here, counts. A plan you imported yourself is kept and never lost.
----------------------------------------------------------------
--- Which of its plans mean which of our builds.
-local PLANS = {
-	DRUID = { balance = { "balance" }, ["feral-cat"] = { "feral" }, ["feral-bear"] = { "feral" }, restoration = { "resto" } },
-	HUNTER = { ["beast-mastery"] = { "bm" }, marksmanship = { "mm" }, survival = { "sv" } },
-	MAGE = { frost = { "frost", "frostsolo", "frostaoe" }, fire = { "fire" }, arcane = { "arcane" }, ["arcane-fire"] = { "arcane" } },
-	PALADIN = { retribution = { "ret" }, protection = { "prot" }, holy = { "holy" } },
-	PRIEST = { shadow = { "shadow" }, holy = { "holy" }, discipline = { "disc" } },
-	ROGUE = { combat = { "combat" }, assassination = { "assa" }, subtlety = { "sub" } },
-	SHAMAN = { enhancement = { "enhancement", "drakeosvr" }, elemental = { "elemental" }, restoration = { "resto" } },
-	WARLOCK = { affliction = { "affliction" }, demonology = { "demonology" }, destruction = { "destruction" } },
-	WARRIOR = { arms = { "arms", "englundz" }, fury = { "fury" }, protection = { "prot" } },
-}
-
-local function In(list, key)
-	for _, k in ipairs(list or {}) do if k == key then return true end end
-	return false
-end
-
--- The build of ours that a plan in AllClassPlan was made from.
-local function Ours(char, code)
-	for _, b in ipairs(ns.CLASSES[char.class].builds) do
-		local g = ns.GUIDE[char.class] and ns.GUIDE[char.class][b.id]
-		if g and code and g.code == code then return b.id end
-	end
-end
-
-local function Imported() return type(AllClassPlanDB) == "table" and type(AllClassPlanDB.importPlan) == "table" and AllClassPlanDB.importPlan or nil end
-
--- What AllClassPlan follows now: "ours", "own" (a link of yours for this build), "other" or nil without it.
-function ns.PlanState(char)
-	if type(AllClassPlanDB) ~= "table" or not (SlashCmdList and SlashCmdList.ALLCLASSPLAN) or char ~= ns.Me() then return end
-	if AllClassPlanDB.plan ~= "import" then return "other" end
-	local imp, guide = Imported(), ns.Guide(char)
-	if imp and guide and imp.code == guide.code then return "ours" end
-	return imp and In(PLANS[char.class][ns.Build(char).id], imp.like) and "own" or "other"
-end
-
-local function Copy(t) local o = {} for k, v in pairs(t) do o[k] = v end return o end
-
--- Puts a plan into its import place. talents: [level] = "Name 1/5".
-local function Load(char, guide, talents, code)
-	local db = AllClassPlanDB
-	if not pcall(SlashCmdList.ALLCLASSPLAN, "import " .. guide.code) then return end
-	local imp = Imported()
-	if not imp or imp.code ~= guide.code or type(imp.talents) ~= "table" then return end
-	-- Written with the names and numbers of our own list: it still knows some talents by their old names.
-	if not talents then
-		local list, have, level = select(2, ns.Guide(char)), {}, 10
-		talents, code = {}, imp.code
-		for i = 1, #guide.order, 2 do
-			local t = list[guide.order[i]]
-			for _ = 1, guide.order[i + 1] do
-				have[t[1]] = (have[t[1]] or 0) + 1
-				talents[level] = ("%s %d/%d"):format(t[1], have[t[1]], t[2])
-				level = level + 1
-			end
-		end
-	end
-	for k in pairs(imp.talents) do imp.talents[k] = nil end
-	for k, v in pairs(talents) do imp.talents[k] = v end
-	imp.code = code
-	char.plan, char.planCode = db.plan, imp.code
-	return true
-end
-
--- force: ours, also instead of a link of yours.
-function ns.SetTalentPlan(char, force)
-	local guide = ns.Guide(char)
-	if char ~= ns.Me() or not guide or type(AllClassPlanDB) ~= "table" or not (SlashCmdList and SlashCmdList.ALLCLASSPLAN) then return end
-	if char.level >= 60 and not force then return end -- this is the way to 60; what you have there is your own choice
-	local fit, imp = PLANS[char.class][ns.Build(char).id], Imported()
-	if imp and not Ours(char, imp.code) then
-		if AllClassPlanDB.plan == "import" and In(fit, imp.like) and not force then char.plan, char.planCode = "import", imp.code return end
-		char.ownPlan = { talents = Copy(imp.talents or {}), like = imp.like, code = imp.code } -- kept, there is only one place there
-	end
-	local own = char.ownPlan
-	if own and In(fit, own.like) and not force and not (imp and imp.code == guide.code) then return Load(char, guide, own.talents, own.code) end
-	if imp and imp.code == guide.code and AllClassPlanDB.plan == "import" then return end
-	return Load(char, guide)
-end
-
--- Back to the link you imported yourself.
-function ns.OwnTalentPlan(char)
-	local guide = ns.Guide(char)
-	if guide and char.ownPlan and In(PLANS[char.class][ns.Build(char).id], char.ownPlan.like) then return Load(char, guide, char.ownPlan.talents, char.ownPlan.code) end
-end
-function ns.HasOwnPlan(char) return char.ownPlan and In(PLANS[char.class][ns.Build(char).id], char.ownPlan.like) or false end
-
 -- Each of the two specs of a character keeps its own build here. A spec seen for the first time gets the build that its points fit best.
 local function Fits(char, ranks)
 	local best, most = nil, 4
@@ -192,43 +101,13 @@ function ns.FollowSpec()
 	local build = kept and kept[1] or (not first or not char.build) and have and Fits(char, have) or nil
 	if build and build ~= ns.Build(char).id then
 		char.build, char.style, char.pick = build, kept and kept[2] or nil, {}
-		ns.SetTalentPlan(char)
 	end
 	ns.Changed()
 	if ns.RefreshRotation then ns.RefreshRotation() end
 end
 
--- The other way: the plan was changed in AllClassPlan, so the build here follows.
-local function Follow()
-	local char, db = ns.Me(), AllClassPlanDB
-	if char and not InCombatLockdown() then ns.FollowSpec() end
-	if not char or type(db) ~= "table" or not PLANS[char.class] or InCombatLockdown() then return end
-	local imp = Imported()
-	local code = db.plan == "import" and imp and imp.code or nil
-	if not char.guided then -- the first time: our plan goes in, unless you follow a link of your own
-		char.guided = true
-		ns.SetTalentPlan(char)
-		ns.Changed()
-		return
-	end
-	if db.plan == char.plan and code == char.planCode then return end
-	char.plan, char.planCode = db.plan, code
-	local ours = Ours(char, code)
-	local key = db.plan == "import" and imp and imp.like or db.plan
-	local fits = PLANS[char.class]
-	ns.Changed()
-	if ours == ns.Build(char).id or not ours and In(fits[ns.Build(char).id], key) then return end
-	for _, b in ipairs(ns.CLASSES[char.class].builds) do
-		if ours == b.id or not ours and In(fits[b.id], key) then
-			char.build, char.style, char.pick = b.id, nil, {}
-			ns.RefreshRotation()
-			return
-		end
-	end
-end
-ns.FollowTalentPlan = Follow
-
-function ns.WatchTalentPlan() C_Timer.NewTicker(1, Follow) end
+-- The game does not always say when the spec changes.
+function ns.WatchTalentPlan() C_Timer.NewTicker(1, function() if ns.Me() and not InCombatLockdown() then ns.FollowSpec() end end) end
 
 ---------------------------------------------------------------
 -- The page
@@ -273,15 +152,6 @@ function ns.DrawTalents()
 		draw.Text("Wszystkie punkty wydane. Gotowe!", 18, 32, 20, nil, a[1], a[2], a[3])
 	end
 	y = 104
-
-	local state = ns.PlanState(char)
-	if state then
-		local text = state == "ours" and "AllClassPlan prowadzi cię tą samą drogą." or state == "own" and "AllClassPlan idzie według twojego własnego linku." or "AllClassPlan ma teraz inny plan."
-		draw.Text(text, 4, y + 6, 14, nil, 0.8, 0.78, 0.72)
-		if state ~= "ours" then draw.Button("Wgraj tę drogę", 540, y, 160, 28, function() ns.SetTalentPlan(char, true) ns.Changed() end)
-		elseif ns.HasOwnPlan(char) then draw.Button("Wróć do mojego linku", 520, y, 180, 28, function() ns.OwnTalentPlan(char) ns.Changed() end) end
-		y = y + 40
-	end
 
 	-- The whole road, ten points in a row
 	y = draw.Title("Cała droga, punkt po punkcie", y)

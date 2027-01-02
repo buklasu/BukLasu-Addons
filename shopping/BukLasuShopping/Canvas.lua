@@ -123,10 +123,11 @@ end
 
 -- Who, which build and which level: the same three things on top of every page.
 function ns.Header(page)
-	page.who = ns.Button(page, "", 150, function(b) ns.Drop(b, ns.Characters()) end)
+	page.who = ns.Button(page, "", 104, function(b) ns.Drop(b, ns.Characters()) end)
 	page.who:SetPoint("TOPLEFT", 36, -80)
-	page.build = ns.Button(page, "", 150, function(b) ns.Drop(b, ns.Builds()) end)
-	page.build:SetPoint("LEFT", page.who, "RIGHT", 6, 0)
+	page.race = ns.RaceButton(page, page.who)
+	page.build = ns.Button(page, "", 130, function(b) ns.Drop(b, ns.Builds()) end)
+	page.build:SetPoint("LEFT", page.race, "RIGHT", 6, 0)
 	ns.WhyTip(page.build)
 	local down = ns.Button(page, "<", 24, function() ns.Step(-1) end)
 	down:SetPoint("LEFT", page.build, "RIGHT", 12, 0)
@@ -137,6 +138,7 @@ function ns.Header(page)
 	return function()
 		local char = ns.Who()
 		page.who.text:SetText(ns.ClassColor(char.class, char.name))
+		page.race.Tell(char)
 		page.build.text:SetText(ns.BuildName(char))
 		page.level.Tell(char)
 	end

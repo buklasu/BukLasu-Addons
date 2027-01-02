@@ -201,20 +201,19 @@ local function Choose(char, slots, level, weights, dps, now, mode, filter, alway
 					local own = ns.Have(char, item.id) + ns.Bought(char, item.id) > 0
 					local price, listed = ns.Price(item.id)
 					local here = own or listed or not tsm
-					if here or always then
-						list[#list + 1] = { item = item, gain = gain, score = score, own = own, price = price, pay = own and 0 or price or 0, away = not here }
-						if here then listed_n = listed_n + 1 end
-					end
+					list[#list + 1] = { item = item, gain = gain, score = score, own = own, price = price, pay = own and 0 or price or 0, away = not here }
+					if here then listed_n = listed_n + 1 end
 				end
 			end
 		end
 	end
 	local ask = { slots = slots, level = level, weights = weights, dps = dps, now = now, mode = mode, filter = filter }
-	-- Those nobody sells right now are shown only when there is next to nothing else.
-	if always and listed_n >= 2 then
-		local here = {}
-		for _, c in ipairs(list) do if not c.away then here[#here + 1] = c end end
-		list = here
+	-- Of those nobody sells right now only what beats everything that is for sale: to know what to wait for, or to go and get.
+	if listed_n > 0 then
+		local best, keep = -math.huge, {}
+		for _, c in ipairs(list) do if not c.away then best = math.max(best, c.gain) end end
+		for _, c in ipairs(list) do if not c.away or c.gain > best then keep[#keep + 1] = c end end
+		list = keep
 	end
 	if mode == "eco" then
 		local cheap = {}
@@ -230,13 +229,11 @@ local function Choose(char, slots, level, weights, dps, now, mode, filter, alway
 		if a.pay ~= b.pay then return a.pay < b.pay end
 		return a.item.id < b.item.id
 	end)
-	-- Only what asks for no profession; the best eight of those.
-	local out = {}
+	-- Only what asks for no profession; the best eight of those, and three that are not for sale now.
+	local out, n = {}, { [false] = 0, [true] = 0 }
 	for _, c in ipairs(list) do
-		if ns.Free(c.item.id) then
-			out[#out + 1] = c
-			if #out == 8 then break end
-		end
+		local away = c.away or false
+		if n[away] < (away and 3 or 8) and ns.Free(c.item.id) then out[#out + 1] = c n[away] = n[away] + 1 end
 	end
 	return out, ask
 end
@@ -252,6 +249,7 @@ local TEACH = {
 }
 local POLISH = { [0] = "topory jednoręczne", [1] = "topory dwuręczne", [2] = "łuki", [3] = "strzelby", [4] = "maczugi jednoręczne", [5] = "maczugi dwuręczne", [6] = "broń drzewcowa", [7] = "miecze jednoręczne", [8] = "miecze dwuręczne",
 	[10] = "kostury", [13] = "broń pięściowa", [15] = "sztylety", [16] = "broń miotana", [18] = "kusze", [19] = "różdżki" }
+function ns.KindName(sub) return POLISH[sub], SKILLNAME[sub] end
 -- The kind of weapon this character still has to learn before it can hold the thing, or nil; the cities that teach it, and its name in Polish.
 function ns.ToLearn(char, item)
 	if item and item.class == 2 and char.skills and not char.skills[item.sub] then
@@ -372,7 +370,7 @@ local function AddGear(plan, char, level, mode)
 		end
 		local row = GearRow(char, key, label, list, ask, now, on)
 		if row then
-			row.place, row.away = place, section == "weapon" and list[row.at].away or row.away
+			row.place, row.away = place, list[row.at].away or row.away
 			local c = list[row.at]
 			if c.percent then
 				row.weak = section == "weapon" and c.percent < 0.05 or false
@@ -381,6 +379,7 @@ local function AddGear(plan, char, level, mode)
 				row.note = ("%s   %s%s%s"):format(label, ns.Percent(c.percent, true), ench and (" |cffb8b2a4with %s|r"):format(ench) or "", item_text(row.item))
 			end
 			if dps and not c.percent then WeaponRow(char, row, c, ask, now) end
+			if row.away then row.weak = true end -- seen, but not ticked: there is nothing to buy
 			local learn = ns.ToLearn(char, row.item)
 			if learn then row.note = ("|cffff9a5clearn %s first|r   "):format(learn) .. row.note end
 			-- The other hand is told together with this very one.
@@ -652,11 +651,17 @@ function ns.ToggleRow(row)
 	ns.Changed()
 end
 
--- How many lines of a part are ticked, and how many could be.
+-- Everything on the list at once.
+function ns.ToggleAll(on)
+	SetWanted(ns.Who(), ns.GetPlan(ns.Who()).rows, on)
+	ns.Changed()
+end
+
+-- How many lines of a part are ticked, and how many could be; of all the list without a part.
 function ns.Wanted(section)
 	local on, all = 0, 0
 	for _, row in ipairs(ns.GetPlan(ns.Who()).rows) do
-		if row.section == section and row.kind ~= "enchant" and not row.ready and not (row.parent and row.parent.ready) then
+		if (not section or row.section == section) and row.kind ~= "enchant" and not row.ready and not (row.parent and row.parent.ready) then
 			all = all + 1
 			if not row.skip then on = on + 1 end
 		end
@@ -702,11 +707,6 @@ function ns.Pick(row, step)
 end
 
 function ns.Choose(row, at) ns.Who().pick[row.key] = at ns.Changed() end
-
-function ns.Hide(row)
-	ns.Who().hide[row.kind == "gear" and row.id or row.kind == "mat" and row.parent.key or row.key:gsub("^soon", "")] = true
-	ns.Changed()
-end
 
 ---------------------------------------------------------------
 -- Any thing against what you wear
@@ -840,11 +840,14 @@ function ns.Compare(link)
 	out.same = on and on.link and on.link:match("item:[^|]+") == link:match("item:[^|]+") or false
 	out.own = Enchant(it.ench)
 	local function gain(score) return now > 0 and (score / now - 1) * 100 or on and (score > 0 and 501 or 0) or nil end
-	out.gain = gain(with)
+	out.gain, out.more = gain(with), with - now -- more: in points, so that different slots can be told apart
 	local old = on and on.ench and Enchant(on.ench)
 	out.old = old
 	local fits = old and old.known and (it.two == (on.two or false) or not on.two) and (it.kind == 2) == (on.class == 2)
-	if fits and not it.ench and not out.same then out.again = gain(bare + EnchantScore(on.ench, w, key, it.speed)) end
+	if fits and not it.ench and not out.same then out.again, out.moreAgain = gain(bare + EnchantScore(on.ench, w, key, it.speed)), bare + EnchantScore(on.ench, w, key, it.speed) - now end
+	-- Like for like: a new thing without an enchant against an enchanted one is told with the same enchant on both.
+	out.fair, out.fairMore = out.gain, out.more
+	if out.again and out.gain and out.again > out.gain then out.fair, out.fairMore = out.again, out.moreAgain end
 	-- Enchants on this very thing: the three best and the cheap one.
 	local all, show = Enchants(char, it, w, key), {}
 	for i, e in ipairs(all) do
@@ -872,6 +875,13 @@ function ns.Compare(link)
 		end
 	end
 	return out
+end
+
+-- All that is worn, in points.
+function ns.WornTotal(char)
+	local w, sum = ns.Weights(char, char.level), 0
+	for at, on in pairs(char.worn) do sum = sum + WornScore(on, w, at == 16 and "dps" or at == 17 and on.class == 2 and "odps" or at == 18 and "rdps" or nil) end
+	return sum
 end
 
 ---------------------------------------------------------------

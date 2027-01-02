@@ -3,6 +3,27 @@
 local _, ns = ...
 ns.GEAR = {}
 ns.GEAR[1] = [==[
+4368|Flying Tiger Goggles|133149|2|15|4|1|0|27|0|0|c|spi=4,sta=4
+4373|Shadow Goggles|133149|2|19|4|1|0|31|0|0|c|int=5,spi=6
+4385|Green Tinted Goggles|133149|2|25|4|1|0|35|0|0|c|spi=7,sta=8
+4393|Craftsman's Monocle|133146|2|32|4|1|0|40|0|0|c|int=15
+10499|Bright-Eye Goggles|133149|2|30|4|1|0|38|0|0|c|spi=9,sta=9
+10500|Fire Goggles|133149|2|36|4|1|0|44|0|0|c|r_fire=17
+10502|Spellpower Goggles Xtreme|133149|2|38|4|1|0|46|0|0|c|sp=21
+10503|Rose Colored Goggles|133149|2|41|4|1|0|49|0|0|c|int=12,spi=13
+10504|Green Lens|133146|3|44|4|1|0|57|0|0|c|sta=10
+10506|Deepdive Helmet|133151|2|41|4|1|0|49|0|0|c|sta=4
+10588|Goblin Rocket Helmet|133151|2|42|4|1|0|50|0|0|c|sta=15
+10726|Gnomish Mind Control Cap|133151|2|42|4|1|0|50|0|0|c|spi=14
+15999|Spellpower Goggles Xtreme Plus|133149|2|49|4|1|0|57|0|0|c|sp=27
+16008|Master Engineer's Goggles|133149|2|53|4|1|0|61|0|0|c|spi=17,sta=16
+282049|Deathmaw's Guise|133119|2|50|4|2|0|117|0|0||agi=16,crit=1,sta=6
+283545|Moonchaser's Headdress|133119|2|41|4|2|0|101|0|0||int=13,sp=15
+284065|Crown of Maldazzar|133101|2|53|4|1|0|61|0|0||sp_shadow=24,sta=17
+284199|Death Howl's Guise|133119|2|46|4|2|0|109|0|0||agi=16
+287011|Guise of Battle|133121|3|40|4|3|0|222|0|0||agi=17,int=10,sta=12
+287017|Chaplain's Mitre|133101|3|48|4|1|0|62|0|0||heal=26,spi=10,sta=22
+287019|Defias Enforcer's Mask|133694|3|48|4|2|0|124|0|0||ap=30,exp=10,sta=20
 1280|Cloaked Hood|133132|2|33|4|2|0|86|0|0||agi=10,sta=10
 1624|Skullsplitter Helm|133071|2|38|4|3|0|196|0|0||agi=11,sta=12
 2245|Helm of Narv|133073|4|54|4|3|0|309|0|0||agi=18,ap=22,sta=32
@@ -278,6 +299,15 @@ ns.GEAR[1] = [==[
 279253|Outlaw's Collar|133694|4|60|4|2|0|160|0|0|c|agi=21,crit=1.5,sta=31
 ]==]
 ns.GEAR[2] = [==[
+281598|Rusthowl's Worn Collar|132501|2|52|4|0|0|0|0|0||sta=12
+282019|Braided Seer Stones|133306|2|51|4|0|0|0|0|0||sp_arcane=10,sp_fire=10,sp_frost=10,sp_holy=10,sp_nature=10,sp_shadow=10,spi=10
+284067|Rusted Family Memento|133290|2|49|4|0|0|0|0|0||crit=0.5,spi=10
+284708|Demonstrike Emblem|133292|2|37|4|0|0|0|0|0||agi=6,ap=8
+285095|Twitching Eye|133884|2|35|4|0|0|0|0|0||sta=6
+286984|Mark of the Marsh|133296|3|28|4|0|0|0|0|0||agi=8,str=5
+286995|Guardian's Emblem|135733|3|28|4|0|0|0|0|0||sp=6,sta=8
+287024|Mark of Captivity|133438|3|47|4|0|0|0|0|0||ap=15,def=5,sta=11
+287035|Demon Worshipper's Necklace|133294|3|54|4|0|0|0|0|0||int=13,sp=11
 1315|Lei of Lilies|133938|4|46|4|0|0|0|0|0||spi=15,sta=10
 1443|Jeweled Amulet of Cainwyn|133276|4|55|4|0|0|0|0|0||heal=18,int=18,sp_arcane=6,sp_fire=6,sp_frost=6,sp_holy=6,sp_nature=6,sp_shadow=6,spi=10
 1714|Necklace of Calisea|133297|3|38|4|0|0|0|0|0||int=7,spi=7,sta=8
@@ -302,6 +332,15 @@ ns.GEAR[2] = [==[
 20695|Abyssal War Beads|133291|3|58|4|0|0|0|0|0||ap=20,sta=15
 ]==]
 ns.GEAR[3] = [==[
+281676|Rog'mar Trainee Shoulderpads|135037|2|36|4|2|0|84|0|0||agi=10,sta=5
+282004|Flesheater's Scales|135046|2|40|4|3|0|186|0|0||agi=11,sta=7
+282021|Dreadscorn's Spaulders|135054|2|54|4|4|0|421|0|0||r_fire=10,sta=13,str=7
+284105|Wildhammer Soldier's Spaulders|135039|2|52|4|2|0|111|0|0||agi=11,str=13
+287001|Waterlogged Shoulderpads|135039|3|36|4|2|0|93|0|0||hit=0.5,int=8,sta=12
+287008|Ogre Magi's Mantle|135036|3|40|4|1|0|49|0|0||hit=1,int=6,sta=13
+287014|Krol'dok Warplate Pauldrons|135053|3|41|4|4|0|368|0|0||barmor=50,hit=1,sta=14
+287022|Spaulders of Containment|135053|3|47|4|3|0|233|0|0||exp=10,sta=15,str=10
+287042|Pauldrons of the Stone Guardian|135060|3|56|4|4|0|478|0|0||ap=24,def=6,spi=11,sta=12
 2264|Mantle of Thieves|135039|3|25|4|2|0|77|0|0||agi=10,spi=3,sta=4
 2278|Forest Tracker Epaulets|135049|3|26|4|2|0|78|0|0||agi=11,str=5
 3231|Cutthroat Pauldrons|135038|2|24|4|3|0|146|0|0||sta=5,str=5
@@ -597,6 +636,17 @@ ns.GEAR[3] = [==[
 279255|Eternity Pauldrons|135041|4|60|4|3|0|312|0|0|c|heal=30,sp_arcane=10,sp_fire=10,sp_frost=10,sp_holy=10,sp_nature=10,sp_shadow=10,spi=18,sta=21
 ]==]
 ns.GEAR[5] = [==[
+281666|Robes of the Blind Cultist|132658|2|41|4|1|0|60|0|0||sp_arcane=16,sp_fire=16,sp_frost=16,sp_holy=16,sp_nature=16,sp_shadow=16,spi=11
+281891|Fishscale Hauberk|132624|2|41|4|3|0|254|0|0||agi=11,spi=5,sta=13
+282094|Blackheart's Vest|132718|2|47|4|2|0|137|0|0||agi=15,spi=-5,str=16
+284061|Berserker's Wraps|132719|2|45|4|2|0|132|0|0||agi=5,sta=8,str=16
+284162|Mossflayer Witchdoctor's Robe|132642|2|56|4|1|0|79|0|0||hp5=29,int=8,mp5=5
+285088|Ooze Dripping Robes|132642|2|39|4|1|0|58|0|0||int=12,r_nature=7,sta=9
+286571|Silithid Hauberk|132631|2|47|4|3|0|283|0|0||agi=16,int=12
+286978|Rotmender's Garb|135008|3|18|4|1|0|41|0|0||heal=11,int=10,sp_arcane=4,sp_fire=4,sp_frost=4,sp_holy=4,sp_nature=4,sp_shadow=4
+286999|Deathcrawler's Chest|132722|3|35|4|2|0|121|0|0||agi=11,def=5,sta=12,str=7
+287020|Defias Enforcer's Chest|132723|3|49|4|2|0|156|0|0||agi=22,sta=11,str=14
+287037|Shaper's Robe|132692|3|55|4|1|0|85|0|0||int=15,sp=18,spi=15
 821|Riverpaw Leather Vest|135011|2|8|4|2|0|65|0|0||agi=1,sta=2
 914|Large Ogre Chain Armor|132624|2|25|4|3|0|198|0|0||sta=1,str=10
 940|Robes of Insight|132667|4|42|4|1|0|74|0|0||heal=33,int=24,sp_arcane=11,sp_fire=11,sp_frost=11,sp_holy=11,sp_nature=11,sp_shadow=11
@@ -1089,6 +1139,17 @@ ns.GEAR[5] = [==[
 279266|Robes of Fiery Devastation|132658|4|60|4|1|0|100|0|0|c|int=24,sp_fire=26,sta=27
 ]==]
 ns.GEAR[6] = [==[
+282074|Ogre Sorcerer Belt|132499|2|51|4|1|0|41|0|0||int=13,sp=9,str=5
+284158|Mossflayer Warlord's Girdle|132500|2|55|4|3|0|181|0|0||agi=9,sp=6,str=14
+284268|Furbolg Shaman's Girdle|132511|2|56|4|2|0|88|0|0||mp5=5,str=14
+284848|Diamond Studded Belt|132520|2|42|4|4|0|255|0|0||def=4,sta=11,str=5
+285103|Marsh Serpent's Scales|132520|2|38|4|3|0|136|0|0||agi=10,int=7
+286612|Sand-Covered Silk Sash|132504|2|54|4|1|0|43|0|0||sta=16
+286619|Big Basher's Belt|132515|2|49|4|2|0|80|0|0||str=9
+286980|Rotmender's Sash|132500|3|17|4|1|0|22|0|0||int=6,sta=6
+286993|Suffused Bindings|132504|3|27|4|3|0|126|0|0||int=4,sp=6,sta=9
+287032|Den Champion's Binding|132515|3|52|4|4|0|336|0|0||sp=14,spi=8,str=16
+287040|Dinosaur Hide Belt|132498|3|56|4|2|0|97|0|0||agi=12,barmor=100,sta=18
 832|Silver Defias Belt|132492|2|10|4|3|0|81|0|0||sta=2,str=2
 1215|Support Girdle|132498|2|19|4|2|0|47|0|0||sta=4,str=5
 1299|Lesser Belt of the Spire|132518|2|17|4|1|0|20|0|0||spi=3,sta=4
@@ -1426,6 +1487,21 @@ ns.GEAR[6] = [==[
 279267|Mana-infused Cord|132495|4|60|4|1|0|56|0|0|c|sp_arcane=20,spi=18,sta=21
 ]==]
 ns.GEAR[7] = [==[
+282009|Ravaged Leather Leggings|134587|2|48|4|2|0|122|0|0||agi=17,sta=12
+284043|Dissolved Link Legguards|134583|2|46|4|3|0|243|0|0||int=11,str=17
+284272|Chimaera Hide Legs|134586|2|45|4|2|0|116|0|0||r_fire=14,r_nature=14
+284843|Sturdy Bearhide Legguards|134592|2|40|4|2|0|106|0|0||exp=5,sta=15
+284847|Hippogryph Down Leggings|134593|2|45|4|1|0|57|0|0||heal=23,int=16,sp_arcane=7,sp_fire=7,sp_frost=7,sp_holy=7,sp_nature=7,sp_shadow=7
+286569|Firebird Leggings|134608|2|43|4|1|0|55|0|0||int=14,sp_fire=17
+286986|Abandoned Leggings|134589|3|26|4|1|0|42|0|0||spi=6,sta=8
+286988|Violet Sorcerer's Leggings|134612|3|29|4|1|0|44|0|0||int=13,sp=12,spi=5
+286990|Arcane Remnant Leggings|134630|3|28|4|2|0|95|0|0||int=12,sp_arcane=17
+286997|Depth-Risen Leggings|134593|3|35|4|1|0|51|0|0||sp=10,spi=17
+287002|Risen Sentry's Links|134583|3|35|4|3|0|222|0|0||def=8,sta=15,str=8
+287009|Twilight Enforcer's Legs|134588|3|39|4|2|0|115|0|0||ap=33,r_shadow=10,sta=12
+287013|Krol'dok Warplate Legplates|134584|3|41|4|4|0|429|0|0||def=8,sta=19,str=8
+287029|Nature Guardian's Legguards|134586|3|52|4|2|0|142|0|0||int=22,mp5=7,sp_nature=24
+287031|Spearfisher's Waders|134586|3|53|4|3|0|301|0|0||agi=17,dodge=0.83,int=19
 1718|Basilisk Hide Pants|134586|3|38|4|2|0|113|0|0||agi=21,spi=3,sta=8
 1929|Silk-threaded Trousers|134582|3|13|4|1|0|31|0|0||agi=5,sp=7
 1934|Stonemason Trousers|134582|3|15|4|2|0|75|0|0||agi=7,spi=7
@@ -1813,6 +1889,21 @@ ns.GEAR[7] = [==[
 279265|Azerothium Legplates|134691|4|60|4|4|0|646|0|0|c|agi=18,sta=27,str=24
 ]==]
 ns.GEAR[8] = [==[
+282071|Shin Slicers|132587|2|51|4|4|0|367|0|0||agi=7,crit=1,sta=5
+282631|Xorothian Footwraps|132539|2|44|4|1|0|44|0|0||int=8,sta=5
+284040|Cliff Jumpers|132539|2|39|4|2|0|82|0|0||agi=12
+284154|Unmovable Sabatons|132586|2|53|4|4|0|379|0|0||barmor=106,sta=14
+284161|Treads of Rotting Flesh|132541|2|54|4|1|0|52|0|0||int=14,r_nature=5,sta=7
+285047|Yeti Hide Stompers|132540|2|45|4|2|0|91|0|0||sta=4,str=15
+285101|Rot-Fused Greaves|132535|2|40|4|3|0|171|0|0||agi=5,sta=10,str=6
+286616|Matriarch's Prowlers|132538|2|47|4|2|0|94|0|0||agi=11
+286987|Violet Sorcerer's Sandals|132539|3|28|4|1|0|34|0|0||int=11,sta=7
+286991|Roused Nature Footwraps|132543|3|27|4|2|0|73|0|0||heal=13,sp_arcane=4,sp_fire=4,sp_frost=4,sp_holy=4,sp_nature=4,sp_shadow=4,spi=9,sta=6
+287000|Skin-Flayed Footguards|132543|3|34|4|2|0|82|0|0||agi=9,ap=13,sta=6
+287007|Stretched Footpads|132539|3|39|4|1|0|44|0|0||heal=14,mp5=4,sp_arcane=5,sp_fire=5,sp_frost=5,sp_holy=5,sp_nature=5,sp_shadow=5,sta=13
+287021|Defias Enforcer's Prowlers|132539|3|48|4|2|0|105|0|0||ap=28,sta=16
+287033|Furbolg Berserker's Boots|132551|3|53|4|4|0|417|0|0||exp=10,spi=9,str=18
+287038|Naturopathy Footpads|132539|3|54|4|1|0|58|0|0||heal=22,hp5=18,sp_arcane=7,sp_fire=7,sp_frost=7,sp_holy=7,sp_nature=7,sp_shadow=7,spi=17
 1121|Feet of the Lynx|132592|3|19|4|2|0|63|0|0||agi=8,str=3
 1446|Blackrock Boots|132535|2|14|4|3|0|113|0|0||sta=3,str=3
 1560|Bluegill Sandals|132579|2|16|4|1|0|24|0|0||int=2,spi=4
@@ -2164,6 +2255,22 @@ ns.GEAR[8] = [==[
 279268|Rime-encrusted Boots|132576|4|60|4|1|0|69|0|0|c|sp_frost=20,spi=18,sta=21
 ]==]
 ns.GEAR[9] = [==[
+18709|Arena Wristguards|132609|3|45|4|1|0|31|0|0||crit=1,spi=6
+18710|Arena Bracers|132607|3|45|4|2|0|64|0|0||agi=6,sta=14
+18711|Arena Bands|132602|3|45|4|3|0|131|0|0||ap=28,sta=6
+18712|Arena Vambraces|132618|3|45|4|4|0|231|0|0||barmor=140,sta=6
+282048|Ragged Dark Iron Cuffs|132603|2|54|4|2|0|67|0|0||agi=9,r_fire=5,sta=7
+282556|Groundshaker's Bindings|132612|2|42|4|4|0|199|0|0||sta=2,str=10
+284104|Cultist's Cuffs|132606|2|53|4|1|0|33|0|0||sp=12,spi=8
+286570|Silithid Flesh Bindings|132603|2|47|4|2|0|60|0|0||sta=8,str=8
+286981|Death Bindings|132605|3|16|4|3|0|82|0|0||spi=2,str=5
+286985|Thicket Bindings|132611|3|26|4|2|0|46|0|0||hit=0.5,sta=8
+286998|Deep Flora Bindings|132605|3|34|4|1|0|25|0|0||heal=20,sp_arcane=7,sp_fire=7,sp_frost=7,sp_holy=7,sp_nature=7,sp_shadow=7,sta=4
+287023|Iron-Wrought Cuffs|132615|3|48|4|4|0|244|0|0||def=8,spi=7,sta=8
+287028|Tormented Cuffs|132612|3|53|4|1|0|36|0|0||hp5=14,sp=9,sta=13
+287030|Blackmaw Bindings|132609|3|54|4|3|0|153|0|0||agi=14,sp=10,spi=6
+287039|Tattered Explorer's Cuffs|132615|3|55|4|2|0|74|0|0||heal=15,sp_arcane=5,sp_fire=5,sp_frost=5,sp_holy=5,sp_nature=5,sp_shadow=5,sta=13,str=8
+287041|Time-Forgotten Bindings|132606|3|55|4|3|0|155|0|0||hit=1,spi=5,sta=13
 763|Ice-covered Bracers|132607|2|7|4|2|0|27|0|0||agi=1
 897|Madwolf Bracers|132604|2|24|4|2|0|40|0|0||agi=5,sta=2
 1351|Fingerbone Bracers|132615|2|23|4|1|0|18|0|0||int=5,sta=2
@@ -2473,6 +2580,21 @@ ns.GEAR[9] = [==[
 279256|Tranquil Wristguards|132601|4|60|4|3|0|182|0|0|c|int=10,sta=14,str=16
 ]==]
 ns.GEAR[10] = [==[
+281896|Surveyor's Gloves|132961|2|39|4|2|0|75|0|0||sp=12,sta=8
+282012|Corsepickers|132957|2|49|4|1|0|44|0|0||sp=11,spi=12
+282097|Unbreakable Golem Grips|132963|2|43|4|4|0|289|0|0||barmor=100,sta=10
+282568|Fireflare Handwraps|132953|2|45|4|1|0|41|0|0||sp_fire=15,spi=11
+284218|Slime-Coated Gloves|132951|2|48|4|1|0|43|0|0||int=13,r_nature=5,sp=6
+284266|Wintersaber Hide Lined Gloves|132961|2|54|4|1|0|48|0|0||sta=7
+284285|Feardred's Gauntlets|132963|2|49|4|3|0|183|0|0||sp=13,str=11
+286618|Clutchmother's Guards|132963|2|51|4|4|0|334|0|0||hit=1,sta=13
+286979|Rotmender's Gloves|132956|3|17|4|1|0|25|0|0||int=3,spi=8
+286989|Violet Sorcerer's Wraps|132949|3|28|4|1|0|31|0|0||hit=1,int=9
+286992|Construct's Grips|132938|3|28|4|3|0|142|0|0||sta=4,str=12
+287003|Corroded Handguards|132945|3|34|4|3|0|156|0|0||crit=1,sta=5
+287010|Outrider's Gloves|132953|3|39|4|2|0|82|0|0||agi=13,str=9
+287012|Krol'dok Warplate Gauntlets|132956|3|40|4|4|0|300|0|0||parry=1,sta=9
+287018|Compound Gloves|132951|3|47|4|1|0|47|0|0||hit=1,sp=11,sta=15
 720|Brawler Gloves|132939|3|23|4|2|0|62|0|0||sta=7,str=8
 867|Gloves of Holy Might|132940|4|37|4|2|0|86|0|0||ap=10,crit=1
 892|Gnoll Casting Gloves|132938|2|17|4|1|0|22|0|0||sp=6
@@ -2865,6 +2987,13 @@ ns.GEAR[10] = [==[
 279264|Heavy Thorium Gauntlets|132962|4|60|4|4|0|461|0|0|c|def=12,sta=14,str=21
 ]==]
 ns.GEAR[11] = [==[
+5743|Prismstone Ring|133353|2|35|4|0|0|0|0|0||int=9
+282026|Unyielding Battle Signet|133358|2|53|4|0|0|0|0|0||spi=3,sta=12,str=3
+282080|Flame Seared Signet|133346|2|52|4|0|0|0|0|0||sp=6,sta=8
+284041|Ironback Signet|133359|2|48|4|0|0|0|0|0||def=4,sta=10
+284282|Queen Guard's Royal Seal|133351|3|45|4|0|0|0|0|0||agi=8,sta=6,str=11
+286597|Calm Air Band|133370|2|55|4|0|0|0|0|0||heal=19,sp_arcane=6,sp_fire=6,sp_frost=6,sp_holy=6,sp_nature=6,sp_shadow=6,spi=11
+287043|Predaceous Band|133356|3|55|4|0|0|0|0|0||sta=14
 862|Runed Ring|132523|3|45|4|0|0|0|0|0||sp=7
 942|Freezing Band|133349|4|47|4|0|0|0|0|0||sp_frost=13
 1077|Defias Mage Ring|133356|2|21|4|0|0|0|0|0||int=4,spi=3
@@ -2916,6 +3045,14 @@ ns.GEAR[11] = [==[
 20721|Band of the Cultist|133369|3|60|4|0|0|0|0|0||agi=12,sta=12,str=7
 ]==]
 ns.GEAR[12] = [==[
+4381|Minor Recombobulator|133001|2|23|4|0|0|0|0|0|c|
+7506|Gnomish Universal Remote|134376|2|20|4|0|0|0|0|0|c|
+7734|Six Demon Bag|133622|3|46|4|0|0|0|0|0||
+16022|Arcanite Dragonling|134153|3|50|4|0|0|0|0|0|c|
+18637|Major Recombobulator|133867|2|50|4|0|0|0|0|0|c|
+260819|EZ-Thro Field Transporter: Gadgetzan|133860|2|55|4|0|0|0|0|0|c|
+260820|SAF-T Emergency Ripper: Everlook|133859|2|55|4|0|0|0|0|0|c|
+260821|EZ and SAF Field Transporter: Mt. Hyjal|133868|2|60|4|0|0|0|0|0|c|
 833|Lifestone|134580|4|51|4|0|0|0|0|0||hp5=15
 1713|Ankh of Life|135943|3|40|4|0|0|0|0|0||spi=12
 2802|Blazing Emblem|133434|3|38|4|0|0|0|0|0||r_fire=15
@@ -2927,6 +3064,22 @@ ns.GEAR[12] = [==[
 18639|Ultra-Flash Shadow Reflector|133874|3|55|4|0|0|0|0|0|c|r_shadow=20
 ]==]
 ns.GEAR[13] = [==[
+9718|Reforged Blade of Heroes|135280|3|33|2|7|0|0|25.68|2.2|c|sta=8,str=3
+274517|Unerring Purpose|135321|2|56|2|7|0|0|33.39|2.8||ap=16,str=5
+282010|Tusk of Grunter|133723|2|47|2|15|0|0|31.18|1.7||agi=4,str=7
+282023|Clack's Claw|135663|2|50|2|13|0|0|32.8|2.5||spi=4,str=8
+282550|Combat Tuning Wrench|134520|2|38|2|4|0|0|25.0|2.3||agi=5,str=5
+282703|Needletooth's Needletooth|134298|2|32|2|15|0|0|19.71|1.7||
+284046|Witherheart's Stabber|135637|2|42|2|15|0|0|28.08|1.3||agi=7,spi=2
+284157|Ranger Lord's Longsword|135327|2|57|2|7|0|0|37.0|2.5||agi=9,sta=5
+284283|Horn of Antilos|135650|2|47|2|15|0|0|30.96|2.6||int=6,sta=5,sp=44
+284667|Flame Seared Sword|135312|3|23|2|7|0|0|17.69|2.6||
+285043|Snarling Fang|134298|2|42|2|15|0|0|28.06|1.8||ap=9,sta=6
+285102|Darkmist Dirk|134298|2|37|2|15|0|0|24.06|1.6||ap=8,sta=5
+286996|City Guard's Tarnished Blade|135324|3|29|2|7|0|0|22.4|2.5||sp=5,sta=6
+287006|Resurged Axe|132416|3|35|2|0|0|0|27.31|2.6||int=7,sp_arcane=4,sp_fire=4,sp_frost=4,sp_holy=4,sp_nature=4,sp_shadow=4
+287034|Grove Subjugator's Blade|135661|3|55|2|15|0|0|39.44|1.8||crit=1,spi=-10,sta=6,sp=68
+287045|Ancient Mattock|7816730|3|56|2|0|0|0|40.19|2.6||spi=8,sta=8
 727|Notched Shortsword|135274|2|5|2|7|0|0|5.48|2.1||
 753|Dragonmaw Shortsword|135346|2|23|2|7|0|0|14.55|2.2||sta=4
 754|Shortsword of Vengeance|135312|3|42|2|7|0|0|31.67|2.4||
@@ -3114,6 +3267,10 @@ ns.GEAR[13] = [==[
 279261|Greenhammer|7957558|4|60|2|4|0|0|47.39|2.3|c|agi=8,hit=1,sta=12
 ]==]
 ns.GEAR[14] = [==[
+282555|Shadowforge Shield|134949|2|37|4|6|0|1148|0|0||sp=8,sta=7,bv=18
+284066|Husk of the Husk|134970|2|59|4|6|0|1946|0|0||heal=18,sp_arcane=6,sp_fire=6,sp_frost=6,sp_holy=6,sp_nature=6,sp_shadow=6,spi=12,bv=37
+286609|Krellack's Carapace|134967|2|53|4|6|0|1776|0|0||def=7,spi=6,bv=32
+286982|Unearthed Barrier|134948|3|27|4|6|0|699|0|0||sta=8,bv=15
 1168|Skullflame Shield|134947|4|54|4|6|0|2256|0|0||r_fire=10,r_shadow=10,bv=40
 1169|Blackskull Shield|136162|4|41|4|6|0|1795|0|0||barmor=100,exp=10,hp5=15,sta=5,bv=30
 1203|Aegis of Stormwind|134952|3|49|4|6|0|1867|0|0||sta=15,str=6,bv=33
@@ -3265,6 +3422,20 @@ ns.GEAR[14] = [==[
 279262|Evergreen Shield|7956963|4|60|4|6|0|2468|0|0|c|crit=1,heal=23,sp_arcane=8,sp_fire=8,sp_frost=8,sp_holy=8,sp_nature=8,sp_shadow=8,sta=16,bv=44
 ]==]
 ns.GEAR[15] = [==[
+281600|Wail of Death|135474|2|56|2|19|0|0|54.17|1.8||spi=4,sta=6
+282020|Stonegaze Wand|135465|2|46|2|19|0|0|42.33|1.5||heal=7,sta=6
+282029|Reaver's Repeater|135616|2|53|2|3|0|0|27.04|2.7||rap=13,sta=5
+284050|High Elf's Recurve|135493|2|46|2|2|0|0|23.6|2.5||agi=3
+284070|Dreadwhisper's Touch|135645|2|55|2|19|0|0|53.12|1.6||sta=11
+284587|Ankle Slicers|135431|4|58|2|16|0|0|40.83|1.8||ap=12,sta=9
+284859|Silithid Sinew Crossbow|135533|2|44|2|18|0|0|22.78|2.7||agi=3,sta=5
+285100|Serrated Raptor Teeth|133724|2|35|2|16|0|0|19.71|1.7||agi=4
+285284|Balanced Knives|135662|2|51|2|16|0|0|30.0|1.7||
+287004|Touch of the Depths|135467|3|35|2|19|0|0|37.11|1.9||int=5,sp_frost=5
+287026|Escape Plan|134536|3|49|2|3|0|0|27.86|2.8||agi=11
+287036|Satyr's Touch|135469|3|54|2|19|0|0|58.42|1.9||hit=0.5,sta=9
+287068|Excavated Dagger|135655|3|28|2|16|0|0|19.17|1.8||agi=4,str=4
+287070|Skypierce Javelin|135128|3|40|2|16|0|0|27.41|2.9||crit=0.5,str=3
 2098|Double-barreled Shotgun|135617|3|22|2|3|0|0|13.26|2.3||agi=3,str=3
 2099|Dwarven Hand Cannon|135618|4|53|2|3|0|0|32.76|2.9||
 2100|Precisely Calibrated Boomstick|135615|4|43|2|3|0|0|27.78|2.7||agi=7,crit=0.5
@@ -3379,6 +3550,14 @@ ns.GEAR[15] = [==[
 279273|Hyper Deluxe Sniper Rifle Mk XVII|135614|4|60|2|3|0|0|36.8|2.5|c|rap=21,spi=6,sta=8
 ]==]
 ns.GEAR[16] = [==[
+281599|Ragged Colors|133757|2|55|4|1|0|39|0|0||ap=25,spi=5
+282005|Saltwater Shawl|133757|2|40|4|1|0|30|0|0||int=7,spi=7
+284197|Hide of Mongress|133755|2|47|4|1|0|34|0|0||def=5,sta=8
+284262|Howling Hide|133770|2|52|4|1|0|37|0|0||str=12
+284866|Windserpent Scaled Cloak|133769|2|46|4|1|0|33|0|0||agi=10,hit=0.5
+286572|Ogre Casting Cloak|133764|2|46|4|1|0|33|0|0||sp=5,str=10
+286994|Tattered Kirin Tor Cloak|133757|3|28|4|1|0|25|0|0||hit=0.5,int=8
+287044|Predator's Shroud|133769|3|55|4|1|0|43|0|0||agi=9,ap=11,sta=14
 1190|Overseer's Cloak|133760|2|15|4|1|0|17|0|0||sta=3
 1355|Buckskin Cape|134354|2|12|4|1|0|15|0|0||agi=3
 1930|Stonemason Cloak|133763|2|13|4|1|0|16|0|0||sta=3
@@ -3628,6 +3807,21 @@ ns.GEAR[16] = [==[
 279270|Cloak of Earth and Sky|133765|4|60|4|1|1088|50|0|0|c|sp_arcane=15,sp_fire=15,sp_nature=15,spi=14,sta=16
 ]==]
 ns.GEAR[17] = [==[
+278991|Ancient Verdict|133047|4|60|2|5|0|0|58.53|3.4||def=7,r_nature=15,sta=30,str=20
+282003|Lost Chieftain's Greatsword|135324|2|36|2|8|0|0|30.15|3.4||sta=9,str=13
+282014|Twisted Shadow Staff|135145|2|45|2|10|0|0|38.75|2.0||sp_shadow=52,sta=21
+282070|Gruklash's Basher|133058|2|56|2|5|0|0|47.36|3.6||spi=11,sta=13,str=18
+282632|Scalding Staff|135140|2|46|2|10|0|0|39.58|3.6||str=14
+282702|Molok's Masher|133046|2|36|2|5|0|0|30.14|3.7||sta=17
+284063|Witherbark Hatecleaver|132395|2|40|2|1|0|0|34.59|3.7||sp=15,str=13
+284850|Naga Caster's Staff|135155|2|43|2|10|0|0|37.26|3.1||int=10,sta=15,sp=40
+286540|The Skyblade|135321|3|22|2|8|0|0|22.36|3.6||sp=6,sta=8,str=10
+286977|Sword of the Fallen|135312|3|18|2|8|0|0|19.71|3.5||int=9,str=6
+286983|Ancient Cleaver|135562|3|28|2|1|0|0|27.78|3.6||sp=14,str=12
+287005|Sword of Dismemberment|135313|3|37|2|8|0|0|37.3|3.7||
+287015|Supreme Smasher|133046|3|42|2|5|0|0|41.18|3.8||exp=15,sta=6,str=18
+287025|Enchantresses' Spire|135140|3|49|2|10|0|0|46.46|2.4||int=21,sta=21,sp=62
+287046|Pylon Poker|135157|3|56|2|10|0|0|52.21|3.4||hit=1,spi=16,str=25
 647|Destiny|135317|4|52|2|8|0|0|53.89|3.6||str=10
 756|Tunnel Pick|134708|2|24|2|1|0|0|19.84|3.1||agi=7,sta=7
 791|Gnarled Ash Staff|135139|3|26|2|10|0|0|25.62|3.2||spi=15,sta=6
@@ -3867,6 +4061,8 @@ ns.GEAR[17] = [==[
 279260|Forest Defender's Axe|7957675|4|60|2|1|0|0|61.52|3.3|c|sp=28,sta=27,str=18
 ]==]
 ns.GEAR[21] = [==[
+279513|Dream's Divide|135430|4|57|2|15|0|0|44.72|1.8||hit=1,int=7,sta=11,sp=90
+284230|Rage Paw|132941|2|48|2|13|0|0|31.54|2.6||str=9
 789|Stout Battlehammer|133045|2|17|2|4|0|0|10.87|2.3||
 790|Forester's Axe|132405|2|18|2|0|0|0|11.6|2.5||
 809|Bloodrazor|135329|4|45|2|7|0|0|37.04|2.7||ap=20
@@ -3964,6 +4160,9 @@ ns.GEAR[21] = [==[
 250606|Iron Morningstar|133490|2|33|2|4|0|0|20.6|2.5|c|sp=5,str=4
 ]==]
 ns.GEAR[23] = [==[
+282088|Heart of Smoldar|134337|2|47|4|0|0|0|0|0||heal=16,sp_arcane=5,sp_fire=5,sp_frost=5,sp_holy=5,sp_nature=5,sp_shadow=5,sta=8
+284228|Vial of Vile Liquid|454047|2|51|4|0|0|0|0|0||crit=0.5,int=13,sta=-10
+287016|Shadow-Seer Orb|134336|3|40|4|0|0|0|0|0||sp_shadow=13,sta=9
 1992|Swampchill Fetish|133731|3|33|4|0|0|0|0|0||r_frost=5,r_shadow=5,sp_frost=11,sp_shadow=11
 2565|Rod of Molten Fire|135124|3|30|4|0|0|0|0|0||r_fire=6,sp_fire=13
 2879|Antipodean Rod|135466|3|17|4|0|0|0|0|0||sp_fire=6,sp_frost=6
@@ -4002,3 +4201,6 @@ ns.GEAR[23] = [==[
 18672|Elemental Ember|134337|2|55|4|0|0|0|0|0||sp_fire=14,sta=11
 20694|Glowing Black Orb|134336|2|55|4|0|0|0|0|0||int=10,sp=12
 ]==]
+-- These drop too: Data/Loot.lua knows where.
+ns.TRADE = {}
+for id in ("4368 4373 4385 4393 10499 10500 10502 10503 10504 10506 10588 10726 15999 16008 282049 283545 284065 284199 287011 287017 287019 281598 282019 284067 284708 285095 286984 286995 287024 287035 281676 282004 282021 284105 287001 287008 287014 287022 287042 281666 281891 282094 284061 284162 285088 286571 286978 286999 287020 287037 282074 284158 284268 284848 285103 286612 286619 286980 286993 287032 287040 282009 284043 284272 284843 284847 286569 286986 286988 286990 286997 287002 287009 287013 287029 287031 282071 282631 284040 284154 284161 285047 285101 286616 286987 286991 287000 287007 287021 287033 287038 18709 18710 18711 18712 282048 282556 284104 286570 286981 286985 286998 287023 287028 287030 287039 287041 281896 282012 282097 282568 284218 284266 284285 286618 286979 286989 286992 287003 287010 287012 287018 5743 282026 282080 284041 284282 286597 287043 4381 7506 7734 16022 18637 260819 260820 260821 9718 274517 282010 282023 282550 282703 284046 284157 284283 284667 285043 285102 286996 287006 287034 287045 282555 284066 286609 286982 281600 282020 282029 284050 284070 284587 284859 285100 285284 287004 287026 287036 287068 287070 281599 282005 284197 284262 284866 286572 286994 287044 278991 282003 282014 282070 282632 282702 284063 284850 286540 286977 286983 287005 287015 287025 287046 279513 284230 282088 284228 287016 23197 23199 23203 279247 279248 279249 279250 279251"):gmatch("%d+") do ns.TRADE[tonumber(id)] = true end

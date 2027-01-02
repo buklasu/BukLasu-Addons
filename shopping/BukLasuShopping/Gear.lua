@@ -110,6 +110,8 @@ local function MakeRow()
 	f.gain = ns.Text(f, 14)
 	f.gain:SetJustifyH("RIGHT")
 	f.arrow = ns.Text(f, 14)
+	f.find = ns.Button(f, "Find", 46, function() if f.c then ns.Find({ kind = "gear", id = f.c.item.id, name = f.c.item.name }) end end, 12, 24)
+	f.find:SetPoint("RIGHT", -116, 0)
 	f.track = ns.Fill(f, "ARTWORK", 0, 0, 0, 0.6)
 	f.track:SetSize(90, 6)
 	f.track:SetPoint("RIGHT", -30, -11)
@@ -138,7 +140,7 @@ local function Row(y, h, x)
 	f.c, f.list, f.run, f.set, f.spot = nil, nil, nil, nil, nil
 	for _, k in ipairs({ "slot", "name", "from", "star", "gain", "arrow" }) do f[k]:SetText("") f[k]:ClearAllPoints() end
 	f.icon:Show()
-	f.bar:Hide() f.track:Hide() f.second:Hide()
+	f.bar:Hide() f.track:Hide() f.second:Hide() f.find:Hide()
 	f:Show()
 	return f
 end
@@ -158,27 +160,34 @@ local function Item(f, c, list, small, label, gain)
 	end
 	local item = c.item
 	f.name:SetPoint("TOPLEFT", left, small and -4 or -6)
-	f.name:SetWidth(INNER - left - 190 - (small and 28 or 0))
+	f.name:SetWidth(INNER - left - 244 - (small and 28 or 0))
 	f.name:SetText(item.name .. (item.stats.dps and ("  |cffb8b2a4%.1f dps, %.1f sec|r"):format(item.stats.dps, item.speed) or ""))
 	f.name:SetTextColor(q[1], q[2], q[3])
 	f.from:SetPoint("TOPLEFT", left, small and -20 or -25)
-	f.from:SetWidth(INNER - left - 190 - (small and 28 or 0))
-	local way, text = c.way, nil
+	f.from:SetWidth(INNER - left - 244 - (small and 28 or 0))
+	local way, text, price = c.way, nil, nil
 	if way then
 		text = COLOR[way.kind] .. ns.WayText(way) .. "|r"
 		if way.kind == "ah" then
-			local price, listed = ns.Price(item.id)
-			text = text .. (price and "   " .. ns.Money(price) or "") .. (ns.HasPrices() and not listed and "   |cffb8b2a4not for sale now|r" or "")
+			local sold
+			price, sold = ns.Price(item.id)
+			text = text .. (ns.HasPrices() and not sold and "   |cffb8b2a4not for sale now|r" or "")
+			price = price and ns.Money(price) or "|cff8c887fno price|r"
 		end
 	end
 	local area = ns.AREA and ns.AREA[item.id]
 	if area and not small then text = (text or "") .. "   |cff8fd6c0" .. area[1] .. "|r" end
 	local learn, where = ns.ToLearn(ns.Who(), item)
 	if learn then text = ("|cffff9a5clearn %s first%s|r   "):format(learn, where and ": " .. where or "") .. (text or "") end
+	-- The button stands before the numbers; what would run into it goes to the line with the place.
+	local sold = way ~= nil and way.kind == "ah"
+	f.find:SetShown(sold)
+	if sold and c.guide then text = text .. "   |cffffd14din the guides|r" end
 	f.from:SetText(text or "")
-	f.gain:SetPoint("RIGHT", -30, c.guide and 7 or 0)
+	local under = (c.guide and not sold and "in the guides" or "") .. (c.guide and not sold and price and "   " or "") .. (price or "")
+	f.gain:SetPoint("RIGHT", -30, under ~= "" and 8 or 0)
 	f.gain:SetText(gain)
-	if c.guide then f.star:SetPoint("RIGHT", -30, -9) f.star:SetText("in the guides") end
+	if under ~= "" then f.star:SetPoint("RIGHT", -30, -9) f.star:SetText(under) end
 end
 
 -- On top: two-hander, two weapons, shield or off hand, which of them wins, and what kind of weapon.

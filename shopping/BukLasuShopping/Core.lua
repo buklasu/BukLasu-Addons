@@ -2,7 +2,7 @@
 local ADDON, ns = ...
 BukLasuShopping = ns
 
-local DEFAULTS = { mode = "eco", budget = 100, auto = true, remind = true, scale = 100, bar = false, icon = {}, chars = {}, looks = {}, closed = {}, free = {}, tips = true }
+local DEFAULTS = { mode = "eco", budget = 100, auto = true, remind = true, scale = 100, bar = false, icon = {}, chars = {}, looks = {}, closed = {}, free = {}, tips = true, bags = true, marks = true, arrows = true }
 local EQUIP = { [1] = 1, [2] = 2, [3] = 3, [5] = 5, [6] = 6, [7] = 7, [8] = 8, [9] = 9, [10] = 10, [11] = 11, [12] = 12, [13] = 13, [14] = 14, [15] = 15, [16] = 16, [17] = 17, [18] = 18 }
 -- weapon subclass -> the skill it needs
 local SKILL = { [0] = 44, [1] = 172, [2] = 45, [3] = 46, [4] = 54, [5] = 160, [6] = 229, [7] = 43, [8] = 55, [10] = 136, [13] = 473, [15] = 173, [16] = 176, [18] = 226, [19] = 228 }
@@ -40,6 +40,8 @@ end
 function ns.ViewClass(class)
 	local looks = ns.db.looks
 	looks[class] = looks[class] or { name = ns.CLASSNAMES[class], class = class, look = true, level = ns.Me().level, bought = {}, counts = {}, worn = {}, want = {}, hide = {}, pick = {}, skip = {} }
+	local look, own = looks[class], ns.Race(ns.Me())
+	if not look.race and own and ns.CanBe(own, class) then look.race = own.key end
 	ns.View(class)
 end
 
@@ -185,6 +187,11 @@ local function Remember()
 	for slot, on in pairs(me.worn) do sign[#sign + 1] = ("%02d.%d.%d"):format(slot, on.id, on.ench or 0) end
 	table.sort(sign)
 	me.sign = table.concat(sign, " ") -- to see whether what the launcher counted still fits
+	local enchanter = C_SkillInfo and C_SkillInfo.GetSkillLineInfoByID and select(2, pcall(C_SkillInfo.GetSkillLineInfoByID, 333))
+	me.enchanting = nil
+	if type(enchanter) == "table" and enchanter.maxRank and not ns.Hidden(enchanter.maxRank) and enchanter.maxRank > 0 then
+		me.enchanting = enchanter.rank or enchanter.skillRank or enchanter.currentRank or enchanter.maxRank
+	elseif (IsPlayerSpell or IsSpellKnown or error) and select(2, pcall(IsPlayerSpell or IsSpellKnown, 13262)) == true then me.enchanting = math.min(300, me.level * 5) end
 	me.skills = {}
 	if C_SkillInfo and C_SkillInfo.GetSkillLineInfoByID then
 		local any
@@ -226,17 +233,59 @@ end
 -- Prices
 ---------------------------------------------------------------
 local prices = {}
-function ns.HasTSM() return TSM_API and TSM_API.GetCustomPriceValue and true or false end
+-- The TSM program hands its prices over in TradeSkillMaster_AppHelper at the login. The newest TSM addon does not read them there any more,
+-- while the program may still write them only there; so they are kept here too, and used when TSM itself has none.
+local feed = {}
+local function Feed(tag, realm, data)
+	if type(tag) ~= "string" or type(data) ~= "string" or not tag:find("^AUCTIONDB_") then return end
+	local part = tag:find("REGION") and "region" or tag == "AUCTIONDB_NON_COMMODITY_DATA" and "now" or tag == "AUCTIONDB_NON_COMMODITY_SCAN_STAT" and "stat"
+	if not part or part == "region" and tag ~= "AUCTIONDB_REGION_STAT" then return end
+	local mine = UnitFactionGroup and UnitFactionGroup("player")
+	local other = mine == "Horde" and "Alliance" or "Horde"
+	if part ~= "region" and type(realm) == "string" and mine and realm:find(other, 1, true) then return end -- the other side's auction house
+	local time = tonumber(data:sub(1, 200):match("downloadTime=(%d+)") or "") or 0
+	if feed[part] and feed[part].time >= time then return end
+	local at = data:find(",data={", 1, true)
+	feed[part] = { time = time, data = at and data:sub(at + 6) or data }
+	if part == "now" and time > (ns.priceTime or 0) then ns.priceTime = time end
+end
+if type(TSM_APPHELPER_LOAD_DATA) == "function" then pcall(hooksecurefunc, "TSM_APPHELPER_LOAD_DATA", Feed)
+else TSM_APPHELPER_LOAD_DATA = Feed end
+
+-- One number of a thing in a part of it, written as TSM does, with 32 digits; nil when there is none.
+local function Told(part, id, n)
+	local f = feed[part]
+	if not f then return end
+	local a, b = f.data:find("{" .. id .. ",", 1, true)
+	if not a then return end
+	local line = f.data:sub(b + 1, (f.data:find("}", b, true) or b + 1) - 1)
+	for v in line:gmatch("[^,]+") do
+		n = n - 1
+		if n == 0 then
+			local low, high = tonumber(v:sub(-6), 32), #v > 6 and tonumber(v:sub(1, -7), 32) or 0
+			v = low and low + (high or 0) * 2 ^ 30
+			return v and v > 0 and v < 1e11 and v or nil
+		end
+	end
+end
+
+local function API() return TSM_API and TSM_API.GetCustomPriceValue and true or false end
+function ns.HasTSM() return API() or feed.now ~= nil end
 
 local function Ask(source, id)
 	local ok, v = pcall(TSM_API.GetCustomPriceValue, source, "i:" .. id)
 	return ok and type(v) == "number" and v > 0 and v < 1e11 and v or nil
 end
 
-local loaded = false
+local loaded, own = false, false -- own: TSM itself gives prices
 local function Fetch(id)
-	local v = Ask("DBMinBuyout", id)
-	local out = v and { v, true } or { Ask("DBRecent", id) or Ask("DBMarket", id) or Ask("DBRegionMarketAvg", id), false }
+	local v = API() and Ask("DBMinBuyout", id)
+	local out = v and { v, true } or { API() and (Ask("DBRecent", id) or Ask("DBMarket", id) or Ask("DBRegionMarketAvg", id)) or nil, false }
+	if out[1] then own = true
+	elseif not own then
+		v = Told("now", id, 1)
+		out = v and { v, true } or { Told("now", id, 3) or Told("stat", id, 1) or Told("region", id, 1), false }
+	end
 	if out[1] then loaded = true end -- TSM has its prices; one without any has none anywhere
 	return out
 end
@@ -308,16 +357,6 @@ end
 function ns.KeepPrices() if GetTime() - last >= 60 then ns.RefreshPrices() end end
 function ns.FreshPrices() tries = 0 ns.RefreshPrices() end
 function ns.WaitingForTSM() return later end
-
--- When the prices were fetched by the TSM program: it writes that into the file it hands over at the login.
-if type(TSM_APPHELPER_LOAD_DATA) == "function" then
-	pcall(hooksecurefunc, "TSM_APPHELPER_LOAD_DATA", function(tag, _, data)
-		if tag == "AUCTIONDB_NON_COMMODITY_DATA" and type(data) == "string" then
-			local t = tonumber(data:sub(1, 200):match("downloadTime=(%d+)") or "")
-			if t and t > (ns.priceTime or 0) then ns.priceTime = t end
-		end
-	end)
-end
 
 ---------------------------------------------------------------
 -- Things anyone can use
@@ -397,6 +436,12 @@ function handlers.ADDON_LOADED(name)
 	ns.db = BukLasuShoppingDB
 	for k, v in pairs(DEFAULTS) do
 		if type(ns.db[k]) ~= type(v) then ns.db[k] = type(v) == "table" and {} or v end
+	end
+	-- Nothing can be taken off the list any more (only a whole part with its tick, "#"): what an older version hid comes back.
+	for _, all in ipairs({ ns.db.chars, ns.db.looks }) do
+		for _, one in pairs(all) do
+			for key in pairs(type(one) == "table" and one.hide or {}) do if type(key) ~= "string" or key:sub(1, 1) ~= "#" then one.hide[key] = nil end end
+		end
 	end
 	-- A new version of the game may ask for other things.
 	local build = GetBuildInfo and select(2, GetBuildInfo()) or ""

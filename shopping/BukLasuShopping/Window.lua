@@ -67,7 +67,7 @@ local function Beside(frame, row, at)
 			foot[#foot + 1] = { "Better ones, and why not them:", 1, 0.82, 0.12 }
 			for _, b in ipairs(better) do foot[#foot + 1] = { ("%s   |cffff9a4d%s|r"):format(b.item.name, b.why), 0.95, 0.93, 0.88 } end
 		end
-		foot[#foot + 1] = { (#row.list > 1 and ("Click: show all %d and compare them."):format(#row.list) or "Click: find it at the auction house.") .. "   Right click: do not show it again.", 0.5, 0.9, 0.5 }
+		foot[#foot + 1] = { (#row.list > 1 and ("Click: show all %d and compare them."):format(#row.list) or "Click: find it at the auction house.") .. "", 0.5, 0.9, 0.5 }
 	else foot[#foot + 1] = { "Click: put this one on the list.", 0.5, 0.9, 0.5 } end
 	ns.Versus(frame, cols, heads, foot)
 end
@@ -88,14 +88,13 @@ local function Tooltip(self)
 	if row.dear then GameTooltip:AddLine("Dearer than your Economy limit.", 1, 0.5, 0.3, true) end
 	if row.coming > 0 then GameTooltip:AddLine(("Bought, still in the mail: %d"):format(row.coming), 1, 0.82, 0.2, true) end
 	GameTooltip:AddLine("Click: find it at the auction house", 0.5, 0.9, 0.5)
-	GameTooltip:AddLine("Right click: do not show it again", 0.7, 0.68, 0.62)
 	GameTooltip:Show()
 end
 
 local function MakeRow()
 	local f = CreateFrame("Button", nil, list.page)
 	f:SetSize(INNER, 40)
-	f:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	f:RegisterForClicks("LeftButtonUp")
 	f.back = Fill(f, "BACKGROUND", 0, 0, 0, 0.26)
 	f.back:SetPoint("TOPLEFT", 0, -1)
 	f.back:SetPoint("BOTTOMRIGHT", 0, 1)
@@ -128,9 +127,8 @@ local function MakeRow()
 	f.find:SetPoint("RIGHT", -6, 0)
 	f:SetScript("OnEnter", function(self) f.glow:Show() Tooltip(self) end)
 	f:SetScript("OnLeave", function() hover = nil f.glow:Hide() GameTooltip:Hide() ns.HideVersus() end)
-	f:SetScript("OnClick", function(_, button)
-		if button == "RightButton" then ns.Hide(f.row) GameTooltip:Hide() ns.HideVersus()
-		elseif IsModifiedClick("CHATLINK") and f.row.id then
+	f:SetScript("OnClick", function()
+		if IsModifiedClick("CHATLINK") and f.row.id then
 			local link = select(2, C_Item.GetItemInfo(f.row.id))
 			if link then HandleModifiedItemClick(link) end
 		elseif f.row.list and #f.row.list > 1 then unfold() -- as on the page with the best gear; Find has its own button
@@ -232,7 +230,12 @@ local function MakeOther()
 	f.pick = Text(f, 12, nil, 0.72, 0.7, 0.64)
 	f.pick:SetPoint("LEFT", f, "RIGHT", -196, 0)
 	f.price = Text(f, 13)
-	f.price:SetPoint("RIGHT", -10, 0)
+	f.find = ns.Button(f, "Find", 44, function()
+		local item = f.row.list[f.at].item
+		ns.Find({ id = item.id, name = item.name, key = f.row.key })
+	end, 12, 22)
+	f.find:SetPoint("RIGHT", -4, 0)
+	f.price:SetPoint("RIGHT", -56, 0)
 	f.price:SetJustifyH("RIGHT")
 	f:SetScript("OnEnter", function() f.glow:Show() Beside(f, f.row, f.at) end)
 	f:SetScript("OnLeave", function() hover = nil f.glow:Hide() ns.HideVersus() end)
@@ -281,11 +284,11 @@ local function MakeHead()
 		ns.Changed()
 	end)
 	ns.Tip(h, "Click to open or close", "A closed part is not counted and not searched for.")
-	h.copy = ns.Button(h, "Copy for TSM", 104, function() ns.CopyAll(h.key) end, 12, 22)
+	h.copy = ns.Button(h, "Search in TSM", 104, function() ns.CopyAll(h.key) end, 12, 22)
 	h.copy:SetPoint("RIGHT", -2, 1)
 	h.all = ns.Button(h, "Compare all", 100, ns.OpenWeapons, 12, 22)
 	ns.Tip(h.all, "Compare all", "Every weapon of this level against yours, with and without an enchant.")
-	ns.Tip(h.copy, "Copy for TSM", "One text with what is missing in this part only, to paste into TSM's Shopping search.")
+	ns.Tip(h.copy, "Search in TSM", "Only this part. With TSM's Shopping page open it goes straight into its search. Otherwise you get one text to paste there.")
 	return h
 end
 
@@ -299,11 +302,12 @@ local function Notes(char, page, items)
 		out[1] = { mark = start, title = ("Dwie bronie dopiero od %d poziomu"):format(from), go = ("Pokaż %d poziom"):format(from), from = from,
 			text = ("%s ma %d poziom i nie może jeszcze nosić dwóch broni naraz. Dlatego na razie polecam broń dwuręczną. Na %d poziomie nauczy tego trener klasy."):format(char.name or "Ta postać", ns.Level(char), from) }
 	end
-	local names, kinds, cities, mark = {}, {}, {}, ""
+	local names, kinds, mark, master = {}, {}, "", nil
 	for _, x in ipairs(items or {}) do
 		local learn, where, polish = ns.ToLearn(char, x)
 		if learn then
 			names[#names + 1] = x.name
+			master = master or ns.Masters(x.sub, ns.Side(char))[1]
 			if not kinds[learn] then
 				kinds[learn] = true
 				kinds[#kinds + 1] = ("%s (%s)%s"):format(polish or learn, learn, where and ", uczy weapon master: " .. where:gsub(" or ", " albo ") or "")
@@ -312,7 +316,7 @@ local function Notes(char, page, items)
 		end
 	end
 	if #names > 0 then
-		out[#out + 1] = { mark = start .. mark, title = "Najpierw naucz się tej broni",
+		out[#out + 1] = { mark = start .. mark, title = "Najpierw naucz się tej broni", master = master, go = master and (ns.HasArrow() and "Prowadź: " .. master[2] or "Kopiuj /way"),
 			text = ("%s: dobry wybór, ale %s jeszcze tego nie założy. Zanim kupisz, naucz się:\n%s."):format(table.concat(names, " i "), char.name or "ta postać", table.concat(kinds, "\n")) }
 	end
 	return out
@@ -342,6 +346,7 @@ function ns.Notice(char, page, items)
 		f.go = ns.Button(f, "", 200, function()
 			told[f.note.mark] = true
 			f:Hide()
+			if f.note.master then ns.Waypoint(f.note.master) ns.Notice(f.char, f.page, f.items) return end
 			local who = f.char
 			ns.ahead, ns.forDual = f.note.from - who.level, true
 			who.style, who.pick = "dual", {}
@@ -377,6 +382,7 @@ local function Draw()
 	local shown = ns.Shown(plan)
 	local level, mode, build = ns.Level(char), ns.Mode(char), ns.Build(char)
 	win.who.text:SetText(ns.ClassColor(char.class, char.name))
+	win.race.Tell(char)
 	win.build.text:SetText(ns.BuildName(char))
 	win.level.Tell(char)
 	win.eco.Set(mode == "eco")
@@ -384,6 +390,7 @@ local function Draw()
 	win.left.Set(ns.db.left or false)
 
 	local n, used, y, more = 0, 0, 0, 0
+	win.where = {}
 	for _, s in ipairs(ns.SECTIONS) do
 		local by = plan.by[s[1]]
 		if by and by.rows > 0 then
@@ -391,6 +398,7 @@ local function Draw()
 			local h = heads[used] or MakeHead()
 			heads[used] = h
 			h.key = s[1]
+			win.where[s[1]] = y
 			local closed = char.hide["#" .. s[1]]
 			h:ClearAllPoints()
 			h:SetPoint("TOPLEFT", 0, -y)
@@ -433,19 +441,36 @@ local function Draw()
 	if h and h:IsVisible() and h.row and h.row.list then Beside(h, h.row, h.at or h.row.at) else hover = nil ns.HideVersus() end
 	for i = used + 1, #heads do heads[i]:Hide() end
 	list.Fit(y)
+	win.every.text:SetText(ns.Wanted() > 0 and "Untick all" or "Tick all")
+	local there, wide = 0, math.floor((INNER - 88 - 6 * used) / math.max(1, used))
+	for i, s in ipairs(ns.SECTIONS) do
+		local b = win.jumps[i]
+		b:SetShown(win.where[s[1]] ~= nil)
+		if win.where[s[1]] then
+			b:SetWidth(wide)
+			b:SetPoint("TOPLEFT", 36 + 94 + there * (wide + 6), -167)
+			there = there + 1
+		end
+	end
+	ns.ShowPart()
 
-	local part = plan.all > 0 and plan.ready / plan.all or 1
+	local part = plan.all > 0 and plan.ready / plan.all or 0
 	win.bar:SetWidth(math.max(1, (INNER - 2) * part))
 	win.bar:SetColorTexture(0.9 - 0.62 * part, 0.42 + 0.3 * part, 0.16, 0.9)
-	win.done:SetText(("%d of %d ready"):format(plan.ready, plan.all))
+	win.done:SetText(plan.all > 0 and ("%d of %d ready"):format(plan.ready, plan.all) or "Nothing ticked")
 	local gold = ns.Me().gold or 0
 	win.cost:SetText(("Left to buy: %s%s     You have: %s"):format(ns.Money(plan.cost), plan.unknown > 0 and (" + %d without a price"):format(plan.unknown) or "",
 		(gold < plan.cost and "|cffff7a5c" or "") .. ns.Money(gold)))
-	local away = 0
-	for key in pairs(char.hide) do if type(key) ~= "string" or key:sub(1, 1) ~= "#" then away = away + 1 end end
-	win.hidden:SetShown(away > 0)
-	win.hidden.text:SetText(("Bring back %d hidden"):format(away))
 	ns.ShowPrices()
+end
+
+-- Lights the button of the part that is on the screen.
+function ns.ShowPart()
+	if not win or not win.where then return end
+	local at, now = list.bar:GetValue() + 20
+	local last = list.more or 0
+	for _, s in ipairs(ns.SECTIONS) do if win.where[s[1]] and (win.where[s[1]] <= at or win.aim == s[1] and at - 20 >= last) then now = s[1] end end
+	for i, s in ipairs(ns.SECTIONS) do if win.jumps[i].on ~= (s[1] == now) then win.jumps[i].Set(s[1] == now) end end
 end
 
 -- How old the prices are, and the blue line while they are being asked for.
@@ -500,7 +525,7 @@ local function Builds()
 			if early then word = ("two weapons, from level %d"):format(from) end
 			out[#out + 1] = { #b.hands > 1 and ("%s, %s"):format(b.name, word) or b.name, function()
 				if early then ns.ahead, ns.forDual = from - char.level, true elseif ns.forDual then ns.ahead, ns.forDual = 0, nil end
-				char.build, char.style, char.pick = b.id, h, {} ns.Changed() ns.RefreshRotation() ns.SetTalentPlan(char) end,
+				char.build, char.style, char.pick = b.id, h, {} ns.Changed() ns.RefreshRotation() end,
 				ns.Build(char) == b and ns.Style(char) == h }
 		end
 	end
@@ -524,7 +549,7 @@ function ns.WhyTip(frame)
 		for i = 1, math.min(9, #list) do GameTooltip:AddLine(("%s: %s"):format(list[i][1], tostring(list[i][2])), 0.95, 0.95, 0.95) end
 		GameTooltip:AddLine(ns.Level(char) >= 60 and "Level 60, from fight simulators." or build.role == "heal" and "At your level, for healing dungeons, from a fight simulator." or build.role == "tank" and "At your level, for tanking dungeons, from a fight simulator."
 			or "At your level, for questing alone, from a fight simulator.", 0.7, 0.68, 0.62, true)
-		GameTooltip:AddLine("Click to change the build." .. (char == ns.Me() and AllClassPlanDB and " Your talent plan in AllClassPlan changes with it." or ""), 0.5, 0.9, 0.5, true)
+		GameTooltip:AddLine("Click to change the build.", 0.5, 0.9, 0.5, true)
 		GameTooltip:Show()
 	end)
 	frame:HookScript("OnLeave", function() GameTooltip:Hide() end)
@@ -560,11 +585,12 @@ local function Create()
 	local shop = CreateFrame("Frame", nil, win)
 	shop:SetAllPoints()
 	win.shop = shop
-	win.who = ns.Button(shop, "", 150, function(b) ns.Drop(b, Characters()) end)
+	win.who = ns.Button(shop, "", 104, function(b) ns.Drop(b, Characters()) end)
 	win.who:SetPoint("TOPLEFT", 36, -80)
 	ns.Tip(win.who, "Whose list", "Shop on your main one for any other character. Each has its own list once you logged in on it. Below them is every class, also one you do not play yet: set its level with < and >.")
-	win.build = ns.Button(shop, "", 150, function(b) ns.Drop(b, Builds()) end)
-	win.build:SetPoint("LEFT", win.who, "RIGHT", 6, 0)
+	win.race = ns.RaceButton(shop, win.who)
+	win.build = ns.Button(shop, "", 130, function(b) ns.Drop(b, Builds()) end)
+	win.build:SetPoint("LEFT", win.race, "RIGHT", 6, 0)
 	ns.WhyTip(win.build)
 	local down = ns.Button(shop, "<", 24, function() ns.Step(-1) end)
 	down:SetPoint("LEFT", win.build, "RIGHT", 12, 0)
@@ -596,22 +622,32 @@ local function Create()
 	win.left = ns.Button(shop, "Only what is missing", 160, function() ns.db.left = not ns.db.left ns.Changed() end, 12, 22)
 	win.left:SetPoint("TOPRIGHT", -44, -139)
 
+	-- Straight to a part of the list, and all the ticks at once.
+	win.every = ns.Button(shop, "", 88, function() ns.ToggleAll(ns.Wanted() == 0) end, 12, 24)
+	win.every:SetPoint("TOPLEFT", 36, -167)
+	ns.Tip(win.every, "All the ticks", "Unticks everything on the list, so that you can tick only what you want. When nothing is ticked it ticks everything.")
+	win.jumps = {}
+	for i, s in ipairs(ns.SECTIONS) do
+		local b = ns.Button(shop, ({ supply = "Potions, food", armor = "Gear", soon = "Coming soon" })[s[1]] or s[2], 112, function()
+			local hide = ns.Who().hide
+			if hide["#" .. s[1]] then hide["#" .. s[1]] = nil ns.Changed() end
+			win.aim = s[1]
+			list.bar:SetValue(win.where[s[1]] or 0)
+			ns.ShowPart()
+		end, 12, 24)
+		win.jumps[i] = b
+	end
+
 	list = ns.Scroll(shop, INNER)
-	list:SetPoint("TOPLEFT", 36, -168)
+	list:SetPoint("TOPLEFT", 36, -198)
 	list:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -W + 36 + INNER, 68)
 
 	local next = ns.Button(shop, "Find next", 140, ns.FindNext, 14, 30)
 	next:SetPoint("BOTTOMLEFT", 36, 28)
 	ns.Tip(next, "Find next", "Goes to the next missing thing on the list and searches for it at the auction house.")
-	local all = ns.Button(shop, "Copy all for TSM", 160, function() ns.CopyAll() end, 14, 30)
+	local all = ns.Button(shop, "Search all in TSM", 160, function() ns.CopyAll() end, 14, 30)
 	all:SetPoint("LEFT", next, "RIGHT", 8, 0)
-	ns.Tip(all, "Copy all for TSM", "One text with everything missing in the open parts, to paste into TSM's Shopping search.")
-	win.hidden = ns.Button(shop, "", 160, function()
-		local hide = ns.Who().hide
-		for key in pairs(hide) do if type(key) ~= "string" or key:sub(1, 1) ~= "#" then hide[key] = nil end end
-		ns.Changed()
-	end, 12, 30)
-	win.hidden:SetPoint("BOTTOMRIGHT", -44, 28)
+	ns.Tip(all, "Search all in TSM", "With TSM's Shopping page open it goes straight into its search. Otherwise you get one text to paste there.")
 	local fresh = ns.Button(shop, "Refresh", 74, function() if IsShiftKeyDown() or not ns.HasPrices() and not ns.WaitingForTSM() then (C_UI and C_UI.Reload or ReloadUI)() else ns.RefreshPrices() end end, 12, 30)
 	fresh:SetPoint("LEFT", all, "RIGHT", 8, 0)
 	ns.Tip(fresh, "Refresh the prices", "Asks TSM for every price again. It also happens by itself once a minute while this list is open.",
@@ -632,6 +668,7 @@ local function Create()
 	shop:SetScript("OnUpdate", function(_, t)
 		passed = passed + t
 		if passed > 0.5 then passed = 0 ns.KeepPrices() ns.ShowPrices() end
+		ns.ShowPart()
 	end)
 	shop:SetScript("OnShow", function() ns.KeepPrices() ns.ShowPrices() end)
 
@@ -689,6 +726,7 @@ SLASH_BUKLASUSHOPPING2 = "/bshop"
 SLASH_BUKLASUSHOPPING3 = "/path"
 SlashCmdList.BUKLASUSHOPPING = function(msg)
 	msg = (msg or ""):lower():match("%a+")
+	if msg == "bags" then ns.OpenBags() return end
 	ns.Toggle(({ guide = 1, talents = 1, rotation = 1, bars = 1, gear = 1, options = 1, shop = 1 })[msg or ""] and msg or nil)
 end
 

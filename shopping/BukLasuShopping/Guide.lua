@@ -1,7 +1,8 @@
 -- The first page: everything for the level you are now. What to do, how to fight, the tricks, what to look for on gear.
 local _, ns = ...
 
-local page, view, draw, head
+local page, view, draw, head, Weapons
+local function Upper(s) return ({ ["ł"] = "Ł" })[s:sub(1, 2)] and "Ł" .. s:sub(3) or s:sub(1, 1):upper() .. s:sub(2) end
 
 -- When a skill comes: from the rotations, which know the level of every skill they show.
 local levels
@@ -47,7 +48,7 @@ local function Card(x, y, id, title, text, button, run, good)
 	draw.Fill(x, y, 344, 66, 0, 0, 0, 0.32)
 	draw.Fill(x, y, 3, 66, good and 0.4 or a[1], good and 0.85 or a[2], good and 0.4 or a[3], 1, 1)
 	local i = draw.Icon(type(id) == "number" and id or nil, x + 12, y + 11, 44)
-	if type(id) == "string" then i.tex:SetTexture(id) end
+	if type(id) == "string" then i.tex:SetTexture(id) elseif type(id) == "table" then i.tex:SetTexture(id.icon) end
 	draw.Text(title, x + 66, y + 10, 15, nil, good and 0.5 or a[1], good and 0.88 or a[2], good and 0.5 or a[3])
 	draw.Text(text, x + 66, y + 30, 14, button and 186 or 270)
 	if button then draw.Button(button, x + 260, y + 20, 76, 26, run) end
@@ -72,6 +73,77 @@ local function All(y, title, ids)
 		draw.Text(C_Spell.GetSpellName(id) or "?", x + 36, top + 6, 14, nil, 0.95, 0.93, 0.88, true)
 	end
 	return y + h + 6
+end
+
+-- Which weapons the class can learn, what they are worth to this build, and who teaches them.
+local function Worth(w)
+	if not w then return "nie dla ciebie", 0.55, 0.53, 0.48 end
+	if w[1] > -0.5 then return "najlepsza", 0.5, 0.88, 0.5 end
+	if w[1] > -4 then return ("dobra, %.1f%%"):format(w[1]), 0.75, 0.9, 0.5 end
+	if w[1] > -15 then return ("słabsza, %.0f%%"):format(w[1]), 1, 0.72, 0.4 end
+	return "nie warto", 1, 0.48, 0.36
+end
+function Weapons(char, y, level)
+	local list, never, go = ns.WeaponSkills(char)
+	local a = ns.Accent()
+	y = draw.Title("Jakich broni możesz się nauczyć", y)
+	if char.skills then
+		local text = "Umiesz już to, co na twoim poziomie najlepsze. Nie musisz teraz nigdzie iść."
+		if go then text = ("Warto teraz: %s. Uczy %s w %s."):format(ns.KindName(go.sub), go.masters[1][3], go.masters[1][2]) end
+		draw.Fill(0, y, 700, 32, go and 0.5 or 0.1, go and 0.3 or 0.35, go and 0.05 or 0.1, 0.4)
+		draw.Text(text, 10, y + 7, 15, nil, go and 1 or 0.6, go and 0.82 or 0.95, go and 0.3 or 0.6)
+		if go then draw.Button(ns.HasArrow() and "Prowadź" or "Kopiuj /way", 600, y + 4, 94, 24, function() ns.Waypoint(go.masters[1]) end) end
+		y = y + 38
+	end
+	if level < 20 and ns.CLASSES[char.class].weapons[6] and not (char.skills and char.skills[6]) then
+		draw.Fill(0, y, 700, 32, 0.5, 0.12, 0.05, 0.4)
+		draw.Text("Broń drzewcowa (polearms) dopiero od 20 poziomu. Wcześniej nie idź, trener cię nie nauczy.", 10, y + 7, 15, nil, 1, 0.66, 0.5)
+		y = y + 38
+	end
+	draw.Text("Teraz", 236, y, 12, nil, 0.72, 0.7, 0.64)
+	if level < 60 then draw.Text("Na 60", 340, y, 12, nil, 0.72, 0.7, 0.64) end
+	draw.Text("Kto uczy", 440, y, 12, nil, 0.72, 0.7, 0.64)
+	y = y + 18
+	local arrow = ns.HasArrow()
+	for _, o in ipairs(list) do
+		local name, english = ns.KindName(o.sub)
+		local lines = o.known and 1 or math.max(1, #o.masters)
+		local h = math.max(42, lines * 34 + 6)
+		draw.Fill(0, y, 700, h, 0, 0, 0, 0.28)
+		draw.Fill(0, y, 3, h, o.known and 0.4 or a[1], o.known and 0.85 or a[2], o.known and 0.4 or a[3], 1, 1)
+		local item = (o.now or o.later or {})[2]
+		local i = draw.Icon(nil, 10, y + 5, 32)
+		i.tex:SetTexture(item and item.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+		i:SetAlpha(item and 1 or 0.35)
+		draw.Text(Upper(name), 50, y + 4, 15)
+		draw.Text(english, 50, y + 24, 12, nil, 0.62, 0.6, 0.55, true)
+		local t, r, g, b = Worth(o.now)
+		if o.sub == 6 and level < 20 then t = "od 20 poziomu" end
+		draw.Text(t, 236, y + 11, 14, nil, r, g, b)
+		if level < 60 then
+			t, r, g, b = Worth(o.later)
+			draw.Text(t, 340, y + 11, 14, nil, r, g, b)
+		end
+		if o.known then draw.Text("Już umiesz", 440, y + 11, 14, nil, 0.5, 0.88, 0.5)
+		elseif #o.masters == 0 then draw.Text("Umiesz od początku", 440, y + 11, 14, nil, 0.5, 0.88, 0.5)
+		else
+			for n, m in ipairs(o.masters) do
+				local top = y + 4 + (n - 1) * 34
+				draw.Text(m[2], 440, top, 14, nil, 1, 0.82, 0.3)
+				draw.Text(m[3] .. (o.sub == 6 and "  (20 poziom, 1g)" or ""), 440, top + 17, 12, nil, 0.8, 0.78, 0.72)
+				draw.Button(arrow and "Prowadź" or "Kopiuj /way", 600, top + 4, 94, 24, function() ns.Waypoint(m) end)
+			end
+		end
+		y = y + h + 3
+	end
+	if #never > 0 then
+		local names = {}
+		for i, sub in ipairs(never) do names[i] = ns.KindName(sub) end
+		local _, h = draw.Text("Tych ta klasa nie nauczy się nigdy: " .. table.concat(names, ", ") .. ".", 4, y + 4, 14, 690, 1, 0.6, 0.5)
+		y = y + h + 6
+	end
+	local _, h = draw.Text((char.skills and "" or "Część z nich możesz umieć już na starcie, to zależy od rasy. ") .. "Nauka kosztuje 10s, a broń drzewcowa 1g i wymaga 20 poziomu. Procenty: o ile słabsza jest najlepsza taka broń dla tego buildu.", 4, y + 4, 13, 690, 0.7, 0.68, 0.62)
+	return y + h + 18
 end
 
 function ns.DrawGuide()
@@ -144,6 +216,12 @@ function ns.DrawGuide()
 	if plan.missing > 0 then Card(356, y, "Interface\\Icons\\INV_Misc_Bag_10_Green", ("Do kupienia: %d"):format(plan.missing), ("za około %s"):format(ns.Money(plan.cost)), "Lista", function() ns.Open("shop") end)
 	else Card(356, y, "Interface\\Icons\\INV_Misc_Bag_10_Green", "Zakupy zrobione", "Masz wszystko na ten poziom.", nil, nil, true) end
 	y = y + 74
+	local _, _, arm = ns.WeaponSkills(char)
+	if arm then
+		local item, m = arm.now[2], arm.masters[1]
+		Card(0, y, item, "Naucz się nowej broni", Upper(ns.KindName(arm.sub)) .. ", " .. m[2], ns.HasArrow() and "Prowadź" or "/way", function() ns.Waypoint(m) end)
+		y = y + 74
+	end
 	local taught = {}
 	for i, l in ipairs(learn) do taught[i] = l[2] end
 	y = All(y, "Do nauczenia u trenera", taught)
@@ -164,11 +242,13 @@ function ns.DrawGuide()
 	draw.Button("Cała rotacja w obrazkach", 0, y + 4, 220, 28, function() ns.Open("rotation") end)
 	y = y + 46
 
+	y = Weapons(char, y, level)
+
 	-- The race
 	local skills, race = ns.RaceSkills(char)
 	if race then
-		y = draw.Title("Twoja rasa: " .. race.name, y)
-		if char ~= ns.Me() then draw.Button("Zmień rasę", 580, y - 34, 120, 22, function(b) ns.Drop(b, ns.RaceChoice(char)) end) end
+		y = draw.Title((char.look and "Rasa: " or "Twoja rasa: ") .. race.name, y)
+		draw.Button("Zmień rasę", 580, y - 34, 120, 22, function(b) ns.Drop(b, ns.RaceChoice(char)) end)
 		for _, s in ipairs(skills) do
 			local x, name = s.use and 64 or 44, C_Spell.GetSpellName(s.id) or "?"
 			local top = y + 6

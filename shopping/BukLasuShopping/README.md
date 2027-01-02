@@ -3,7 +3,7 @@
 World of Warcraft (WoW Forever) addon: the way from 1 to 60 for every class and every build. It was called BukLasu Shopping before, so its folder still has that name.
 
 - **Guide**: what to do now, how to fight at your level, the tricks, and which stats to look for (in Polish). Your race's own skills are recognised and explained too.
-- **Talents**: every point from 10 to 60 in order and why. With AllClassPlan installed, the same road goes there; a link you imported yourself is kept.
+- **Talents**: every point from 10 to 60 in order and why. The talents to take next are lit in the talent window.
 - **Rotation**: what to press, when and why, for one enemy and for more.
 - **Bars**: the skills your build uses. One button puts the missing ones in empty places on your bars and moves nothing else. With ConsolePort it uses the buttons of your pad.
 - **Best gear**: the best things for every place on the body from the whole game: auction house, quests, dungeons, raids, professions, vendors, reputations, honor and the open world. Turn sources on and off, or see where most of your upgrades wait. At level 60 every serious item was tried on its own in the fight simulator for all damage builds; items known from best-in-slot guides are marked. Raids that are not open yet are left out.

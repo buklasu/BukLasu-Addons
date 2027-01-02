@@ -298,6 +298,7 @@ function ns.Scroll(parent, w)
 	function s.Fit(tall)
 		s.page:SetHeight(math.max(tall, 1))
 		local more = math.max(0, tall - s:GetHeight())
+		s.more = more
 		bar:SetMinMaxValues(0, more)
 		bar:SetShown(more > 0)
 		if bar:GetValue() > more then bar:SetValue(more) end

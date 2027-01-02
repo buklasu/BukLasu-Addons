@@ -11,13 +11,16 @@ end
 local function Verdict(c)
 	if c.same then return "You wear it", 0.6, 0.85, 1 end
 	if c.early then return "For later: level " .. c.early, 1, 0.82, 0.2 end
-	local g = c.gain
+	local g = c.fair
 	if c.sim then g = c.sim >= 0.15 and 3 or c.sim <= -0.15 and -3 or 0 end -- the simulator knows better than a sum of stats
 	if not g or g >= 3 then
 		if c.learn then return "BETTER, but learn " .. c.learn .. " first", 1, 0.6, 0.3 end
+		if c.again and not c.sim and c.gain < 3 then
+			if c.gain < -1 then return "BETTER once it has " .. c.old.name, 1, 0.82, 0.2 end
+			return "BETTER: put it on and enchant it", 0.4, 1, 0.4
+		end
 		return "BETTER: put it on", 0.4, 1, 0.4
 	end
-	if c.again and c.again >= 3 then return "Better only with " .. c.old.name .. " on it", 1, 0.82, 0.2 end
 	if g > -3 then return "About the same", 0.8, 0.78, 0.72 end
 	return "WORSE: keep yours", 1, 0.45, 0.35
 end
@@ -63,13 +66,45 @@ function ns.TellItem(tip, link)
 	end
 end
 
+-- The last word on a thing: wear it, auction it, take it apart or sell it, and what each brings.
+function ns.TellWorth(tip, link, guid)
+	if not ns.db.bags then return end
+	local bound = false
+	local at = guid and C_Item.GetItemLocation and C_Item.GetItemLocation(guid)
+	if at then
+		if at.IsEquipmentSlot and at:IsEquipmentSlot() then return end
+		bound = C_Item.IsBound and C_Item.DoesItemExist(at) and C_Item.IsBound(at) or false
+	end
+	local id = tonumber(link:match("item:(%d+)"))
+	local n = id and C_Item.GetItemCount and C_Item.GetItemCount(id)
+	local a = ns.Advice(link, bound, nil, type(n) == "number" and not ns.Hidden(n) and n or nil)
+	if not a then return end
+	local kept = (ns.Me().keep or {})[tonumber(link:match("item:(%d+)"))]
+	local word, r, g, b
+	if kept then word, r, g, b = "You keep it", 0.72, 0.7, 0.64
+	elseif a.key == "craft" then word, r, g, b = "Keep it for your profession", 0.4, 1, 0.4
+	elseif a.key == "wear" then word, r, g, b = a.now and (a.enchant and "Put it on and enchant it" or "Put it on") or "Keep it, it is for you", 0.4, 1, 0.4
+	elseif a.key == "ah" then word, r, g, b = "Sell on AH", 0.45, 0.85, 1
+	elseif a.key == "price" then word, r, g, b = "Price unknown, look on AH", 0.45, 0.85, 1
+	elseif a.key == "split" then word, r, g, b = "Disenchant", 0.8, 0.6, 1
+	elseif a.key == "send" then word, r, g, b = "Send to " .. a.friend.name .. " to disenchant", 0.8, 0.6, 1
+	else word, r, g, b = "Sell to a vendor", 1, 0.82, 0.2 end
+	if a.over and not kept then tip:AddLine(" ") tip:AddLine("Better one for this place in your bags: " .. a.over, 1, 0.67, 0.31, true) end
+	local w = {}
+	if a.ah then w[#w + 1] = "AH " .. ns.Money(a.ah) end
+	if a.split then w[#w + 1] = "DE " .. ns.Money(a.split) end
+	if a.key ~= "wear" then w[#w + 1] = "vendor " .. ns.Money(a.sell or a.value) end
+	if not a.over or kept then tip:AddLine(" ") end
+	tip:AddDoubleLine("BukLasu: " .. word, table.concat(w, "  "), r, g, b, 1, 1, 1)
+end
+
 if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
 	TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tip, data)
 		if tip ~= GameTooltip and tip ~= ItemRefTooltip or not ns.db or not ns.db.tips then return end
 		pcall(function()
 			local link = data and data.hyperlink
 			if TooltipUtil and TooltipUtil.GetDisplayedItem then link = select(2, TooltipUtil.GetDisplayedItem(tip)) or link end
-			if type(link) == "string" and not ns.Hidden(link) then ns.TellItem(tip, link) end
+			if type(link) == "string" and not ns.Hidden(link) then ns.TellItem(tip, link) ns.TellWorth(tip, link, data and data.guid) end
 		end)
 	end)
 end

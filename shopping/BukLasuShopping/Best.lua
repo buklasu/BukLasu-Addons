@@ -2,7 +2,7 @@
 local _, ns = ...
 
 -- The kinds of places, in the order of their buttons.
-ns.KINDS = { { "ah", "Auction" }, { "q", "Quests" }, { "d", "Dungeons" }, { "R", "Raids" }, { "c", "Crafted" }, { "v", "Vendors" }, { "r", "Reputation" }, { "p", "Honor" }, { "o", "World" } }
+ns.KINDS = { { "ah", "Auction" }, { "q", "Quests" }, { "d", "Dungeons" }, { "R", "Raids" }, { "c", "Crafted" }, { "v", "Vendors" }, { "r", "Reputation" }, { "p", "Honor" }, { "o", "Rare mobs" } }
 local KIND = { q = "q", d = "d", R = "R", c = "c", v = "v", r = "r", p = "p", o = "o", w = "o", u = "o" }
 local STANDING = { [3] = "Neutral", [4] = "Friendly", [5] = "Honored", [6] = "Revered", [7] = "Exalted", [8] = "Exalted" }
 
@@ -36,6 +36,7 @@ local function Side(char)
 		local side = UnitFactionGroup and UnitFactionGroup("player")
 		char.side = side == "Alliance" and 1 or side == "Horde" and 2 or char.side
 	end
+	if char.look then local race = ns.Race(char) if race then return ns.RaceSide(race) end end
 	return char.side or char ~= ns.Me() and ns.Me() and ns.Side(ns.Me()) or nil -- a class only looked at is taken to be of your own faction
 end
 ns.Side = Side
@@ -49,6 +50,7 @@ local function From(item)
 		out[1] = { kind = "ah", place = "Auction house", craft = item.craft }
 		return out
 	end
+	if ns.TRADE[item.id] then out[1] = { kind = "ah", place = "Auction house", craft = item.code:sub(1, 1) == "c", also = true } end -- it drops, and it is sold
 	for code in item.code:gmatch("[^;]+") do
 		local k, a = code:sub(1, 1), {}
 		for v in (code:sub(2) .. "."):gmatch("([%d]*)%.") do a[#a + 1] = tonumber(v) or 0 end
@@ -185,7 +187,7 @@ function ns.BestList(char, spot, level, off, total)
 		for _, slot in ipairs(spot[3]) do
 			for part = 1, 2 do
 				for _, item in ipairs(part == 1 and ns.Gear(slot) or Loot(slot)) do
-					if Fits(char, class, item, level, spot[6]) then
+					if (part == 2 or not ns.TRADE[item.id]) and Fits(char, class, item, level, spot[6]) then
 						local score = ns.ItemScore(item, w, dps)
 						local s, g = sim and sim[item.id], ns.InGuides(char, item.id)
 						if score > 0 or s or g and level >= 55 then
@@ -537,6 +539,32 @@ function ns.BestKinds(list, all)
 		if kind and not have[kind] then
 			have[kind] = true
 			out[#out + 1] = { kind = kind, item = c.item, share = all and not list.sim and (c.value - list[1].value) / all * 100 or list.Gain(c, list[1].value) }
+		end
+	end
+	return out
+end
+
+-- How good each kind of weapon is for this build at a level, held in the best way for it: [sub] = { percent behind the best, item }.
+local worths, kept = {}, 0
+function ns.KindsWorth(char, level)
+	local mark = table.concat({ char.class, ns.Build(char).id, level, Side(char) or 0, ns.Own(char) and char.key or "" }, "|")
+	if worths[mark] then return worths[mark] end
+	if kept >= 20 then worths, kept = {}, 0 end
+	local out = {}
+	worths[mark], kept = out, kept + 1
+	for _, way in ipairs(ns.BestHands(char, level)) do
+		local as = As(char, way.style)
+		for _, spot in ipairs(ns.Body(as, level)) do
+			if HANDS[spot[1]] or spot[5] == "rdps" then
+				local list = ns.BestList(as, spot, level)
+				for _, c in ipairs(list) do
+					if c.item.class == 2 then
+						local loss = (spot[5] == "rdps" and 0 or way.share) + (c.value - list[1].value) / way.all * 100
+						local had = out[c.item.sub]
+						if not had or loss > had[1] then out[c.item.sub] = { loss, c.item } end
+					end
+				end
+			end
 		end
 	end
 	return out

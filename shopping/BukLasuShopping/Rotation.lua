@@ -126,6 +126,7 @@ function ns.DrawRotation()
 	page.pin:SetShown(data ~= nil and ns.IsMe())
 	page.pin.Set(ns.db.bar)
 	page.who.text:SetText(ns.ClassColor(char.class, char.name))
+	page.race.Tell(char)
 	page.build.text:SetText(ns.BuildName(char))
 	page.other:SetText(data and id ~= ns.Build(char).id and ("Ten build nie ma jeszcze rotacji, widzisz: %s"):format(BuildName(char, id) or id) or "")
 	for i, b in ipairs(page.kinds) do
@@ -213,10 +214,11 @@ end
 
 function ns.MakeRotation(parent, inner)
 	page, INNER = parent, inner
-	page.who = ns.Button(page, "", 150, function(b) ns.Drop(b, ns.Characters()) end)
+	page.who = ns.Button(page, "", 104, function(b) ns.Drop(b, ns.Characters()) end)
 	page.who:SetPoint("TOPLEFT", 36, -80)
-	page.build = ns.Button(page, "", 150, function(b) ns.Drop(b, ns.Builds()) end)
-	page.build:SetPoint("LEFT", page.who, "RIGHT", 6, 0)
+	page.race = ns.RaceButton(page, page.who)
+	page.build = ns.Button(page, "", 130, function(b) ns.Drop(b, ns.Builds()) end)
+	page.build:SetPoint("LEFT", page.race, "RIGHT", 6, 0)
 	ns.WhyTip(page.build)
 	page.other = ns.PolishText(page, 13, "", 1, 0.6, 0.35)
 	page.other:SetPoint("LEFT", page.build, "RIGHT", 12, 0)
